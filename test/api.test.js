@@ -124,3 +124,24 @@ test('lupa sandi: auth.json dihapus, server yang masih hangat langsung menawarka
   assert.equal((await c.post('setup', { code: CODE, password: 'sandi pengganti' })).s, 200); assert.equal((await c.get('/api/data')).j.items.length, 1); assert.equal((await c.get('/api/data', old)).j.owner, false);
   c.store.m.delete('auth.json'); t += 5000; assert.equal((await c.post('login', { password: 'coba coba saja' })).j.code, 'no_owner');
 });
+
+test('bentuk tulisan dan jenis karya disimpan, yang ngawur dibuang, item lama tidak berubah', async () => {
+  const c = await ready();
+  for (const [id, jenis, want] of [['aaaa', 'puisi', 'puisi'], ['bbbb', 'naskah', 'naskah'], ['cccc', '<script>', undefined], ['dddd', undefined, undefined]]) {
+    assert.equal((await c.post('item', { item: item(id, jenis ? { jenis } : {}) })).s, 200);
+    const x = (await c.get('/api/data')).j.items.find(x => x.id === id); assert.equal(x.jenis, want); assert.equal('jenis' in x, !!want);
+  }
+  const old = (await c.get('/api/data')).j.items.find(x => x.id === 'dddd'), tag = c.store.m.get('db.json').etag;
+  assert.equal((await c.post('item', { item: old, base: old.updated })).s, 200); assert.equal(c.store.m.get('db.json').etag, tag);
+});
+test('foto profil: tamu boleh lihat, foto lama ikut terhapus saat diganti', async () => {
+  const c = await ready(), put = k => c.store.m.set('f/' + k, { data: Buffer.from('x'), type: 'image/jpeg', etag: k });
+  for (const k of ['a', 'b', 'k']) put(F(k));
+  await c.post('item', { item: item('privat01', { media: [foto(F('k'))] }) });
+  assert.equal((await c.post('site', { nama: 'Meja', judul: 'J', dek: '', penulis: 'Rani', peran: 'Penulis', foto: foto(F('a'), F('b')) })).s, 200);
+  const g = (await c.get('/api/data', '')).j.site; assert.equal(g.penulis, 'Rani'); assert.equal(g.foto.id, F('a'));
+  assert.equal((await c.raw('/api/f?id=' + F('a'))).status, 302); assert.equal((await c.raw('/api/f?id=' + F('k'))).status, 404);
+  await c.post('site', { nama: 'Meja', judul: 'J', dek: '', foto: foto(F('k')) });
+  assert.ok(!c.store.m.has('f/' + F('a'))); assert.ok(!c.store.m.has('f/' + F('b'))); assert.ok(c.store.m.has('f/' + F('k')));
+  await c.post('site', { nama: 'Meja', judul: 'J', dek: '' }); assert.ok(c.store.m.has('f/' + F('k')), 'masih dipakai tulisan');
+});

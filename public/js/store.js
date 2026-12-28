@@ -120,6 +120,7 @@ export async function upload(file, { step, strict } = {}) {
       if (k === 'foto') out.mime = 'application/octet-stream'; // mis. HEIC di browser yang tidak bisa membacanya: simpan apa adanya
       out.id = await send(file, file.name || 'berkas.bin', step);
       if (k === 'video') { const f = await frame(url).catch(() => null); if (f) { out.thumb = await small(f); out.tsize = f.b.size; out.w = f.w; out.h = f.h; } }
+      if (k === 'pdf') try { const c = await (await import('./pdf.js')).first(file), t = await draw(c, c.width, c.height, 900), id = await small(t); Object.assign(out, { thumb: id, tsize: t.b.size, w: t.w, h: t.h }); } catch { /* tanpa sampul: PDF terkunci atau rusak */ }
     }
     return out;
   } finally { URL.revokeObjectURL(url); }
@@ -200,30 +201,35 @@ export const embed = {
   berkas: v => `<div class="filecard"><span class="ftype">${esc((v.name || '').split('.').pop().slice(0, 5) || 'file')}</span><span><b>${esc(v.name)}</b><small>${v.size ? size(v.size) : ''}</small></span><span class="fbtn">${kind(v.mime) === 'pdf' ? `<a class="line" href="${blob(v.id)}" target="_blank" rel="noopener">Buka</a>` : ''}<a class="line" href="${rawUrl(v.id, v.name)}" download="${esc(v.name)}">Unduh</a></span>${kind(v.mime) === 'audio' ? `<audio src="${blob(v.id)}" controls preload="none"></audio>` : ''}</div>`,
   garis: () => '<hr>',
 };
-export function html(ops) {
-  let out = '', open = '';
+export function html(ops, poem = false) {
+  let out = '', open = '', ph = [], bait = [];
+  // Foto yang berurutan dijejer. Baris puisi digabung jadi bait.
+  const flush = () => { if (ph.length) out += ph.length > 1 ? `<div class="phs n${Math.min(ph.length, 4)}">${ph.join('')}</div>` : ph[0]; ph = []; };
+  const stanza = () => { if (bait.length) out += `<p class="bait">${bait.join('<br>')}</p>`; bait = []; };
   const shut = t => { if (open && open !== t) { out += open === 'pre' ? '</code></pre>' : `</${open}>`; open = ''; } };
   const begin = (t, tag = t) => { shut(t); if (!open) { out += t === 'pre' ? '<pre><code>' : `<${tag}>`; open = t; } };
   for (const l of lines(ops)) {
-    if (l.k) { shut(); out += embed[l.k]?.(l.v) || ''; continue; }
-    const a = l.at, h = inline(l.seg);
+    if (l.k) { shut(); stanza(); if (l.k === 'foto') ph.push(embed.foto(l.v)); else { flush(); out += embed[l.k]?.(l.v) || ''; } continue; }
+    const a = l.at, h = inline(l.seg); if (h) flush();
+    if (poem && !a['code-block'] && !a.blockquote && !a.list && !a.header) { shut(); h ? bait.push(h) : stanza(); continue; }
+    stanza();
     if (a['code-block']) { begin('pre'); out += esc(l.seg.map(s => s.t).join('')) + '\n'; }
     else if (a.blockquote) { begin('blockquote'); out += `<p>${h}</p>`; }
     else if (a.list) { const t = a.list === 'ordered' ? 'ol' : 'ul'; begin(t); out += `<li${a.list === 'checked' ? ' class="tick done"' : a.list === 'unchecked' ? ' class="tick"' : ''}${a.indent ? ` style="margin-left:${+a.indent * 1.5}em"` : ''}>${h}</li>`; }
     else { shut(); if (a.header) out += a.header > 2 ? `<h3>${h}</h3>` : `<h2>${h}</h2>`; else if (h) out += `<p>${h}</p>`; }
   }
-  shut(); return out;
+  shut(); stanza(); flush(); return out;
 }
 export function markdown(it, path = id => id) {
   const out = [`# ${it.title || 'Tanpa judul'}`, '']; if (it.dek) out.push(it.dek, '');
   for (const m of it.media || []) out.push(kind(m.mime) === 'foto' ? `![${m.cap || ''}](${path(m)})` : `[${m.name}](${path(m)})`, '');
-  let num = 0;
+  let num = 0; const poem = ['puisi', 'sajak'].includes(it.jenis);
   for (const l of lines(it.ops)) {
     if (l.k) { out.push(l.k === 'garis' ? '---' : l.k === 'foto' ? `![${l.v.cap || ''}](${path(l.v)})` : `[${l.v.name || 'berkas'}](${path(l.v)})`, ''); continue; }
     const a = l.at, t = a['code-block'] ? '    ' + l.seg.map(s => s.t).join('') : l.seg.map(({ t, a }) => { if (a.code) t = '`' + t + '`'; if (a.bold) t = `**${t}**`; if (a.italic) t = `*${t}*`; if (a.strike) t = `~~${t}~~`; return a.link ? `[${t}](${a.link})` : t; }).join('');
     num = a.list === 'ordered' ? num + 1 : 0;
     if (a.list) out.push((a.list === 'ordered' ? num + '. ' : a.list === 'bullet' ? '- ' : a.list === 'checked' ? '- [x] ' : '- [ ] ') + t);
-    else if (a['code-block']) out.push(t); else out.push((a.header ? '#'.repeat(a.header) + ' ' : a.blockquote ? '> ' : '') + t, '');
+    else if (a['code-block']) out.push(t); else if (poem && !a.header && !a.blockquote) out.push(t && t + '  '); else out.push((a.header ? '#'.repeat(a.header) + ' ' : a.blockquote ? '> ' : '') + t, '');
   }
   return out.join('\n').replace(/\n{3,}/g, '\n\n');
 }

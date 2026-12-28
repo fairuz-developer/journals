@@ -1,14 +1,16 @@
-# Ruang karya
+# Ruang Tulis
 
-Jurnal pribadi untuk artikel, foto, dan karya. Satu pemilik, satu kata sandi. Semua yang disimpan privat sampai kamu sendiri yang menjadikannya publik.
+Situs pribadi untuk seorang penulis: jurnal, puisi, cerita, dan karya yang sudah jadi. Satu pemilik, satu kata sandi. Semua yang disimpan privat sampai kamu sendiri yang menjadikannya publik.
 
 ## Yang bisa dilakukan
 
-- Menulis dan mengedit artikel seperti di Medium: judul, kutipan, daftar, kode, foto, video, dan dikte suara (Chrome, Edge, Safari).
-- Mengunggah berkas apa saja sampai 100 MB per berkas. Word, Markdown, dan teks bisa langsung diubah jadi artikel.
+- Menulis jurnal, puisi, sajak, cerpen, esai, artikel, surat, dan catatan. Tampilan halaman menyesuaikan bentuknya.
+- Memasukkan foto dan video langsung di dalam tulisan. Semuanya terkumpul sendiri di **Galeri**.
+- Memajang hasil jadi di **Karya**: desain, naskah PDF (bisa dibaca di tempat), video, audio, dan berkas lain sampai 100 MB.
+- Mengubah berkas Word, Markdown, dan teks jadi tulisan yang bisa diedit, dan dikte suara (Chrome, Edge, Safari).
 - Menandai topik, mencari, menyimpan favorit, dan memulihkan dari Sampah.
 - Mengunduh cadangan seluruh isi dalam satu ZIP.
-- Mode terang dan gelap mengikuti perangkat.
+- Mode terang dan gelap lewat tombol di kanan atas (di HP lewat menu profil).
 
 ## Cara kerjanya
 
@@ -36,7 +38,7 @@ Di Vercel, buka **Storage**, pilih store-nya, dan hapus berkas `auth.json`. Sete
 ## Batas paket gratis
 
 - Penyimpanan 1 GB. Unggahan ditolak sebelum lewat.
-- Sekitar 2.000 kali simpan dalam 30 hari. Ketikan langsung aman di perangkat, sedangkan pengiriman ke server digabung supaya hemat. Pemakaiannya ada di **Kelola situs**.
+- Sekitar 2.000 kali simpan dalam 30 hari. Ketikan langsung aman di perangkat, sedangkan pengiriman ke server digabung supaya hemat. Pemakaiannya ada di **Pengaturan**.
 
 ## Jalankan di komputer sendiri
 
@@ -58,4 +60,4 @@ npm test
 
 ## Pustaka pihak ketiga
 
-Quill, Mammoth, dan JSZip ada di `public/vendor/`, lisensinya di `public/vendor/LICENSES.txt`.
+Quill, Mammoth, JSZip, dan pdf.js ada di `public/vendor/`, lisensinya di `public/vendor/LICENSES.txt`. Gambar 3D di `public/img/` dibuat khusus untuk situs ini. Font: Inter dan STIX Two Text dari Google Fonts.

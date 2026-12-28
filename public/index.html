@@ -1,69 +1,70 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
 <meta charset="utf-8">
-<title>Ruang karya</title>
-<meta name="description" content="Jurnal, galeri foto, dan portofolio pribadi.">
+<title>Ruang Tulis</title>
+<meta name="description" content="Jurnal, puisi, cerita, dan karya dari satu penulis.">
 <meta name="robots" content="noindex">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f6f2e8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1b2130" media="(prefers-color-scheme: dark)">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ececee">
+<script src="/js/tema.js"></script>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/situs.webmanifest">
-<meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500..800;1,500..700&family=Instrument+Sans:wght@400..700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..650&family=STIX+Two+Text:ital,wght@0,400..700;1,400..600&display=swap">
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>
 <a class="skip" href="#beranda">Ke beranda</a>
 
-<header id="top">
-  <a class="brand" href="#beranda" id="brand">Ruang karya</a>
-  <nav id="nav" aria-label="Menu utama">
-    <a href="#beranda">Beranda</a>
-    <a href="#tulisan">Tulisan</a>
-    <a href="#foto">Foto</a>
-    <a href="#karya">Karya</a>
-  </nav>
-  <div class="tools">
-    <button class="icon" data-act="search" id="b-search" aria-label="Cari"></button>
-    <button class="line own" data-act="upload" id="b-upload">Unggah</button>
-    <button class="solid own" data-act="write" id="b-write">Tulis</button>
-    <button class="line guest" data-act="login" id="b-login">Masuk</button>
+<div id="bg" aria-hidden="true">
+  <img class="o1" src="/img/batu.webp" alt=""><img class="o2" src="/img/halaman.webp" alt=""><img class="o3" src="/img/buku.webp" alt=""><img class="o4" src="/img/cincin.webp" alt="">
+  <div class="frost"><div><img class="o1" src="/img/batu.webp" alt=""><img class="o2" src="/img/halaman.webp" alt=""><img class="o3" src="/img/buku.webp" alt=""><img class="o4" src="/img/cincin.webp" alt=""></div></div>
+</div>
+
+<div id="app">
+  <aside id="side">
+    <a class="brand" href="#beranda"><span class="mark"></span><b data-nama>Ruang Tulis</b></a>
+    <nav id="nav" aria-label="Menu utama">
+      <a href="#beranda" data-i="home"><span>Beranda</span></a>
+      <a href="#tulisan" data-i="text"><span>Tulisan</span></a>
+      <a href="#galeri" data-i="image"><span>Galeri</span></a>
+      <a href="#karya" data-i="frame"><span>Karya</span></a>
+      <a href="#sampah" data-i="trash" class="own"><span>Sampah</span></a>
+      <a href="#panduan" data-i="help" class="own"><span>Panduan</span></a>
+      <button data-act="site" data-i="gear" class="own"><span>Pengaturan</span></button>
+    </nav>
+    <div id="me"></div>
+  </aside>
+  <div id="main">
+    <header id="top">
+      <a class="brand" href="#beranda"><span class="mark"></span><b data-nama>Ruang Tulis</b></a>
+      <button class="k" data-act="search" data-i="search" aria-label="Cari"></button>
+      <button class="ava" data-act="menu" id="b-menu" aria-label="Menu"></button>
+    </header>
+    <main id="view" tabindex="-1"><p class="wait">Membuka…</p></main>
   </div>
-</header>
-
-<main id="view" tabindex="-1">
-  <section class="hero band">
-    <div class="copy">
-      <h1>Tulisan, foto, dan karya di satu tempat</h1>
-      <p class="dek">Membuka koleksi…</p>
-    </div>
-    <div class="slider wait"></div>
-  </section>
-</main>
-
-<footer id="foot"></footer>
+</div>
 
 <nav id="tabs" aria-label="Menu bawah">
   <a href="#beranda" data-i="home">Beranda</a>
   <a href="#tulisan" data-i="text">Tulisan</a>
-  <button class="own" data-act="add" id="b-add" aria-label="Tambah tulisan atau unggahan" data-i="plus"></button>
-  <a href="#foto" data-i="image">Foto</a>
+  <button class="own" data-act="add" id="b-add" aria-label="Tulis atau unggah karya" data-i="plus"></button>
+  <a href="#galeri" data-i="image">Galeri</a>
   <a href="#karya" data-i="frame">Karya</a>
 </nav>
 
-<dialog id="d-add" class="sheet" aria-label="Tambah"></dialog>
-<dialog id="d-up" class="sheet wide" aria-label="Unggah"></dialog>
+<dialog id="d-add" class="sheet wide" aria-label="Mulai menulis"></dialog>
+<dialog id="d-up" class="sheet wide" aria-label="Unggah karya"></dialog>
 <dialog id="d-search" class="sheet wide" aria-label="Cari"></dialog>
-<dialog id="d-site" class="sheet" aria-label="Kelola situs"></dialog>
+<dialog id="d-site" class="sheet" aria-label="Pengaturan"></dialog>
+<dialog id="d-menu" class="sheet small" aria-label="Menu"></dialog>
 <dialog id="d-in" class="sheet small" aria-label="Masuk"></dialog>
 <dialog id="d-ask" class="sheet small" aria-label="Konfirmasi"></dialog>
 <dialog id="d-light" aria-label="Galeri layar penuh"></dialog>
-<div id="drop" aria-hidden="true"><p>Lepas di sini buat mengunggah</p></div>
+<div id="drop" aria-hidden="true"><p></p></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script type="module" src="/js/app.js"></script>

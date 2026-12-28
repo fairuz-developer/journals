@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Ruang karya: jurnal, galeri foto, dan portofolio pribadi",
+  "description": "Ruang Tulis: jurnal, puisi, galeri foto, dan karya pribadi",
   "engines": { "node": "24.x" },
   "scripts": { "dev": "node dev/server.js", "test": "node --test" },
   "dependencies": { "@vercel/blob": "3.0.1" }

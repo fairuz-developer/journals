@@ -1,6 +1,7 @@
 // Komponen umum: slider, dialog, pesan singkat, potongan tampilan.
 import { icon, cover } from './art.js';
-import { esc, blob, kind, wordsOf } from './store.js';
+import { esc, blob, kind, wordsOf, textOf } from './store.js';
+import { info } from './jenis.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -11,32 +12,40 @@ export const day = t => { const d = new Date(t); return `${d.getDate()} ${MON[d.
 export const dkey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const clock = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`; };
 
-export const NAMES = { tulisan: 'Tulisan', foto: 'Foto', karya: 'Karya' };
-export const titleOf = it => it.title || (it.type === 'foto' ? 'Foto ' + day(it.date) : 'Tanpa judul');
+export const NAMES = { tulisan: 'Tulisan', foto: 'Album foto', karya: 'Karya' };
+const cut = t => t.length > 70 ? t.slice(0, 66).replace(/\s+\S*$/, '') + '…' : t;
+export const titleOf = it => it.title || (it.type === 'foto' ? 'Foto ' + day(it.date) : cut(textOf(it).split('\n')[0]) || 'Tanpa judul');
+export const ago = t => { const n = Math.floor((new Date(dkey(Date.now())) - new Date(dkey(t))) / 864e5); return n <= 0 ? 'hari ini' : n === 1 ? 'kemarin' : n < 7 ? n + ' hari lalu' : day(t); };
 
-// Gambar utama sebuah item: sampul pilihan, foto pertama, atau gambar otomatis.
+// Bagian yang digulir: panel di layar lebar, halaman biasa di HP.
+export const scr = () => { const m = $('#main'); return /auto|scroll/.test(getComputedStyle(m).overflowY) ? m : document.scrollingElement; };
+
+// Semua foto dan video sebuah item: lampiran dulu, lalu yang disisipkan di dalam tulisan.
+export const mediaOf = it => [...(it.media || []), ...(it.ops || []).flatMap(o => o.insert?.foto ? [{ mime: 'image/webp', name: 'foto.webp', ...o.insert.foto }] : o.insert?.klip ? [{ mime: 'video/mp4', name: 'video.mp4', ...o.insert.klip }] : [])].filter(m => ['foto', 'video'].includes(kind(m.mime)));
+
+// Gambar utama: sampul pilihan, foto atau video pertama, halaman depan PDF. Kalau tidak ada: kutipan atau gambar 3D.
 export function face(it) {
-  if (it.cover) return it.cover;
-  const m = (it.media || []).find(m => m.thumb || kind(m.mime) === 'foto'); if (m) return m;
-  for (const o of it.ops || []) { const v = o.insert?.foto; if (v) return v; }
-  return null;
+  return it.cover || (it.media || []).find(m => m.thumb || kind(m.mime) === 'foto') || mediaOf(it).find(m => m.thumb || kind(m.mime) === 'foto') || null;
 }
-export function pic(it, { full = false, badge = '', morph = true } = {}) {
-  const f = face(it), src = f && (full ? (f.thumb && f.mime?.startsWith('video/') ? f.thumb : f.id) : f.thumb || f.id);
-  return `<div class="pic"${morph ? ` data-cover="${esc(it.id)}"` : ''}>${src ? `<img src="${blob(src)}" alt="" loading="lazy" data-seed="${esc(it.id)}">` : cover(it.id)}${badge}</div>`;
+const QUOTE = new Set(['puisi', 'sajak', 'surat', 'catatan']);
+export function pic(it, { full = false, badge = '', morph = true, tiny = false } = {}) {
+  const f = face(it), src = f && (full && kind(f.mime) === 'foto' ? f.id : f.thumb || f.id), t = !src && QUOTE.has(it.jenis) && textOf(it).slice(0, 150);
+  const inner = src ? `<img src="${blob(src)}" alt="" loading="lazy" data-seed="${esc(it.id)}">` : tiny ? `<span class="tile">${icon(info(it).i)}</span>` : t ? `<span class="qt">${t.split('\n').filter(Boolean).slice(0, 4).map(esc).join('<br>')}</span>` : cover(it.id);
+  return `<div class="pic${tiny ? ' tiny' : ''}${f && kind(f.mime) === 'pdf' ? ' sheetpic' : ''}"${morph ? ` data-cover="${esc(it.id)}"` : ''}>${inner}${badge}</div>`;
 }
+export const mins = it => Math.max(1, Math.round(wordsOf(it) / 200)) + ' menit baca';
 export const meta = it => {
-  const w = it.type === 'tulisan' ? `<span>${Math.max(1, Math.round(wordsOf(it) / 200))} menit baca</span>` : (it.media || []).length > 1 ? `<span>${it.media.length} berkas</span>` : '';
-  return `<div class="meta"><time>${day(it.date)}</time>${w}${it.vis === 'publik' ? `<span>${icon('globe')}</span>` : ''}</div>`;
+  const n = mediaOf(it).length, w = it.type === 'tulisan' ? `<span>${mins(it)}</span>` : (it.media || []).length > 1 ? `<span>${it.media.length} berkas</span>` : '';
+  return `<div class="meta"><time>${day(it.date)}</time>${w}${it.type === 'tulisan' && n ? `<span>${icon('image')}${n}</span>` : ''}${it.vis === 'publik' ? `<span title="Publik">${icon('globe')}</span>` : ''}</div>`;
 };
-export const story = it => `<a class="story rv" href="#baca-${esc(it.id)}">${pic(it)}<div class="in"><span class="tag">${esc(it.tags?.[0] || NAMES[it.type])}</span><h3>${esc(titleOf(it))}</h3>${meta(it)}</div></a>`;
+export const story = it => `<a class="story rv" href="#baca-${esc(it.id)}">${pic(it)}<div class="in"><span class="tag">${icon(info(it).i)}${info(it).n}</span><h3>${esc(titleOf(it))}</h3>${meta(it)}</div></a>`;
 
 // ---------- slider: geser asli browser, tombol, papan ketik, putar otomatis ----------
 export const sliderHtml = (slides, { cls = '', auto = false, key = '' } = {}) => `<div class="slider ${cls}" data-slider="${key}" ${auto && slides.length > 1 ? 'data-auto' : ''} role="region" aria-roledescription="slider" aria-label="Slider">
   <div class="track" tabindex="0">${slides.join('')}</div>
   ${slides.length > 1 ? `<div class="ctl"><div class="dots">${slides.length < 9 ? slides.map((_, i) => `<button data-go="${i}" aria-label="Slide ${i + 1}"><i></i></button>`).join('') : '<span class="count"></span>'}</div>
-  ${auto ? `<button class="icon" data-act="hold" aria-label="Jeda slider">${icon('pause')}</button>` : ''}
-  <button class="icon" data-go="-" aria-label="Sebelumnya">${icon('left')}</button><button class="icon" data-go="+" aria-label="Berikutnya">${icon('right')}</button></div>` : ''}</div>`;
+  ${auto ? `<button class="k" data-act="hold" aria-label="Jeda slider">${icon('pause')}</button>` : ''}
+  <button class="k" data-go="-" aria-label="Sebelumnya">${icon('left')}</button><button class="k" data-go="+" aria-label="Berikutnya">${icon('right')}</button></div>` : ''}</div>`;
 
 const at = {};
 export function sliders(root) {
@@ -80,7 +89,7 @@ export function toast(msg, label, fn) {
 }
 
 // ---------- dialog ----------
-export const hd = t => `<div class="hd"><h2>${esc(t)}</h2><button class="icon" data-act="close" aria-label="Tutup">${icon('x')}</button></div>`;
+export const hd = t => `<div class="hd"><h2>${esc(t)}</h2><button class="k" data-act="close" aria-label="Tutup">${icon('x')}</button></div>`;
 export function open(sel, html) { const d = $(sel); if (html != null) d.innerHTML = html; if (!d.open) d.showModal(); return d; }
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-act=close]')) d.close(); });
 
@@ -88,7 +97,7 @@ for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target ==
 export function ask({ title, text = '', ok = 'Oke', danger = false, field, value = '', extra = '' }) {
   return new Promise(res => {
     const d = open('#d-ask', `<form method="dialog">${hd(title)}<div class="bd">${text ? `<p>${esc(text)}</p>` : ''}${field ? `<label class="f">${esc(field)}<input id="ask-in" value="${esc(value)}" autocomplete="off"></label>` : ''}<div class="ft">${extra ? `<button type="button" class="line danger" id="ask-extra">${esc(extra)}</button>` : '<button type="button" class="line" data-act="close">Batal</button>'}<button class="solid" id="ask-ok">${esc(ok)}</button></div></div></form>`);
-    let out = null; if (danger) $('#ask-ok').style.background = 'var(--accent)', $('#ask-ok').style.color = 'var(--on-accent)';
+    let out = null; void danger;
     $('form', d).onsubmit = () => { out = field ? $('#ask-in').value.trim() : true; };
     if (extra) $('#ask-extra').onclick = () => { out = 'extra'; d.close(); };
     d.addEventListener('close', () => res(out), { once: true });

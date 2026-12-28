@@ -7,7 +7,7 @@ import { createApp } from '../lib/app.js';
 import { memoryStore } from './store.js';
 
 const ROOT = fileURLToPath(new URL('../public', import.meta.url)), conf = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url)));
-const T = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const T = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.pfb': 'application/octet-stream', '.webmanifest': 'application/manifest+json' };
 
 export function serve({ port = 4173, file, setupCode = 'LOKALLOKALLOKAL' } = {}) {
   const base = `http://localhost:${port + 1}`, store = memoryStore({ base, file }), handle = createApp({ store, setupCode });

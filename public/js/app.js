@@ -1,136 +1,215 @@
-// Halaman, navigasi, unggah, pencarian, dan galeri.
+// Halaman, navigasi, unggah karya, pencarian, dan galeri.
 import { S, start, sync, onChange, put, putSite, destroy, upload, login, setup, newPassword, logout, newId, why, esc, blob, rawUrl, kind, isDoc, mimeOf, size, MAX, html, embed, textOf, wordsOf, markdown } from './store.js';
-import { icon, cover, desk, prints, gallery } from './art.js';
-import { $, $$, calm, day, dkey, NAMES, titleOf, face, pic, meta, story, sliderHtml, sliders, toast, open, hd, ask, lib, LIB } from './ui.js';
+import { icon, cover, obj } from './art.js';
+import { $, $$, calm, day, dkey, ago, scr, titleOf, mediaOf, face, pic, meta, mins, story, sliderHtml, sliders, toast, open, hd, ask, lib, LIB } from './ui.js';
+import { BENTUK, KARYA, jenisOf, info, isPoem, guess } from './jenis.js';
 import * as ed from './editor.js';
+import * as pdf from './pdf.js';
 
 const view = $('#view'), root = document.documentElement;
-const SITE = { nama: 'Ruang karya', judul: 'Tulisan, foto, dan karya di satu tempat', dek: 'Catat yang kepikiran, simpan yang sudah jadi, dan temukan lagi kapan saja.' };
+const SITE = { nama: 'Ruang Tulis', judul: 'Jurnal, puisi, dan karya', dek: 'Catatan sehari-hari, puisi, cerita, dan karya yang sudah jadi, dikumpulkan di satu tempat.', penulis: '', peran: 'Penulis' };
 const site = k => S.site[k] || SITE[k];
 const live = () => S.items.filter(x => !x.trash);
 const done = t => live().filter(x => x.status === 'terbit' && (!t || x.type === t));
 const drafts = () => live().filter(x => x.status !== 'terbit');
 const byId = id => S.items.find(x => x.id === id);
-const F = { tulisan: { tag: '', sort: 'baru', show: 'semua' }, foto: { tag: '' }, karya: { tag: '' } };
+const F = { tulisan: { tag: '', sort: 'baru', show: 'semua', jenis: '' }, galeri: { tag: '', show: '' }, karya: { tag: '', jenis: '' } };
+const nf = n => n.toLocaleString('id-ID');
 
-const IDEAS = ['Apa satu hal kecil hari ini yang pengen kamu ingat?', 'Masalah apa yang lagi kamu hadapi, dan apa langkah terkecilnya?', 'Ceritakan foto terakhir di galeri HP kamu.', 'Apa yang kamu pelajari minggu ini?', 'Tulis surat pendek buat dirimu setahun lagi.', 'Keputusan apa yang lagi kamu tunda, dan kenapa?', 'Siapa yang bikin harimu lebih ringan belakangan ini?', 'Kalau besok libur, kamu mau bikin apa?', 'Apa yang dulu bikin takut, tapi sekarang biasa saja?', 'Jelaskan pekerjaanmu ke anak umur sepuluh tahun.', 'Tempat mana yang selalu bikin kamu tenang?', 'Karya siapa yang lagi kamu suka, dan apa yang bisa ditiru?', 'Apa yang mau kamu kurangi bulan depan?', 'Catat satu obrolan yang masih kepikiran.'];
+const IDEAS = ['Apa satu hal kecil hari ini yang ingin kamu ingat?', 'Masalah apa yang lagi kamu hadapi, dan apa langkah terkecilnya?', 'Ceritakan foto terakhir di galeri HP kamu.', 'Apa yang kamu pelajari minggu ini?', 'Tulis surat pendek untuk dirimu setahun lagi.', 'Keputusan apa yang lagi kamu tunda, dan kenapa?', 'Siapa yang bikin harimu lebih ringan belakangan ini?', 'Kalau besok libur, kamu mau bikin apa?', 'Apa yang dulu bikin takut, tapi sekarang biasa saja?', 'Jelaskan pekerjaanmu ke anak umur sepuluh tahun.', 'Tempat mana yang selalu bikin kamu tenang?', 'Karya siapa yang lagi kamu suka, dan apa yang bisa ditiru?', 'Apa yang mau kamu kurangi bulan depan?', 'Catat satu obrolan yang masih kepikiran.'];
 const idea = (n = 0) => IDEAS[(Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5) + n * 5) % IDEAS.length];
-const ideas = n => `<div class="idea">${[0, 1, 2].slice(0, n).map(i => `<button data-act="idea" data-n="${i}">${idea(i)}${icon('right')}</button>`).join('')}</div>`;
+
+// ---------- potongan bersama ----------
+const words = t => esc(t).split(/\s+/).map((w, i) => `<span class="w" style="--n:${i}"><span>${w}</span></span>`).join(' ');
+const ava = (cls = '') => S.site.foto ? `<img class="face ${cls}" src="${blob(S.site.foto.thumb || S.site.foto.id)}" alt="">` : `<span class="face ${cls}">${site('penulis') ? esc(site('penulis').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()) : icon('user')}</span>`;
+const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const tools = () => `<div class="tools"><span class="pill date"><i class="k dark">${icon('cal')}</i>${DAYS[new Date().getDay()]}, ${day(Date.now()).replace(/ \d+$/, '')}</span>
+  <button class="pill find" data-act="search" id="b-search"><i class="k dark">${icon('search')}</i><span>Cari tulisan</span><kbd>/</kbd></button>
+  <button class="k" data-act="theme" id="b-theme" aria-label="Ganti mode terang atau gelap">${icon(root.dataset.theme === 'dark' ? 'sun' : 'moon')}</button>
+  <button class="cta own" data-act="add" id="b-write">Tulis<i>${icon('arrow')}</i></button></div>`;
+const top = (t, d = '', { act = '', big = false } = {}) => `<header class="top${big ? ' big' : ''}"><div class="tl"><h1>${big ? words(t) : t}</h1></div>${tools()}</header>${d || act ? `<div class="lead">${d ? `<p>${d}</p>` : ''}${act}</div>` : ''}`;
+const sec = (t, href, l) => `<div class="sec"><h2>${t}</h2>${href ? `<a class="more" href="#${href}">${l}${icon('right')}</a>` : ''}</div>`;
+const none = (img, t, p, btn = '') => `<div class="empty card">${obj(img)}<div><h2>${t}</h2><p>${p}</p>${btn}</div></div>`;
+const tileOf = x => `<span class="tile">${icon(info(x).i)}</span>`;
 
 // ---------- beranda ----------
-const words = t => esc(t).split(/\s+/).map((w, i) => `<span class="w" style="--n:${i}"><span>${w}</span></span>`).join(' ');
-const slideOf = it => `<a class="slide" href="#baca-${esc(it.id)}">${pic(it, { full: true })}<div class="cap"><span class="tag">${esc(it.tags?.[0] || NAMES[it.type])}</span><h2>${esc(titleOf(it))}</h2>${it.dek ? `<p>${esc(it.dek)}</p>` : `<p>${day(it.date)}</p>`}</div></a>`;
-const intro = () => [[desk, 'Tulis artikel', 'Editor bersih seperti Medium, tersimpan otomatis tiap kamu berhenti mengetik.', 'write', 'Tulisan'], [prints, 'Pajang foto', 'Unggah banyak foto sekaligus, jadikan album, lalu geser layar penuh.', 'upload', 'Foto'], [gallery, 'Simpan karya', 'Desain, video, PDF, sampai potongan kode. Semua punya halaman sendiri.', 'upload', 'Karya']]
-  .map(([a, t, p, act, l]) => `<${S.owner ? `button data-act="${act}"` : 'div'} class="slide"><div class="pic">${a()}</div><div class="cap"><span class="tag">${l}</span><h2>${t}</h2><p>${p}</p></div></${S.owner ? 'button' : 'div'}>`);
-const invite = (i, t, p, act, b) => S.owner ? `<button class="invite rv" data-act="${act}">${icon(i)}<span><b>${t}</b><span>${p}</span></span><span class="line">${b}</span></button>` : `<p class="none">Belum ada isi di bagian ini.</p>`;
-const sec = (t, href, l) => `<div class="sec"><h2 class="rl">${t}</h2>${href ? `<a class="more" href="#${href}">${l}${icon('right')}</a>` : ''}</div>`;
+const C = { files: [], jenis: 'jurnal' };
+const slideOf = it => `<a class="slide" href="#baca-${esc(it.id)}">${pic(it, { full: true })}<div class="cap"><span class="tag">${icon(info(it).i)}${info(it).n}</span><h2>${esc(titleOf(it))}</h2><p>${esc(it.dek || day(it.date))}</p></div></a>`;
 
 function streak() {
-  const by = {}; for (const x of S.items) by[dkey(x.date)] = (by[dkey(x.date)] || 0) + 1;
-  const d = new Date(); d.setHours(12, 0, 0, 0); let n = 0; const c = new Date(d); if (!by[dkey(c)]) c.setDate(c.getDate() - 1);
-  while (by[dkey(c)]) { n++; c.setDate(c.getDate() - 1); }
-  const cells = [], s = new Date(d); s.setDate(s.getDate() - ((s.getDay() + 6) % 7) - 7 * 15);
-  for (let i = 0; i < 112; i++) { const k = dkey(s), v = by[k] || 0; cells.push(`<i class="${s > d ? 'z' : v > 1 ? 'b' : v ? 'a' : ''}" title="${day(s)}: ${v} catatan"></i>`); s.setDate(s.getDate() + 1); }
-  return { n, cells: cells.join('') };
+  const by = new Set(S.items.filter(x => !x.trash).map(x => dkey(x.date))), c = new Date(); c.setHours(12, 0, 0, 0); let n = 0;
+  if (!by.has(dkey(c))) c.setDate(c.getDate() - 1); while (by.has(dkey(c))) { n++; c.setDate(c.getDate() - 1); } return n;
 }
+// Kata per minggu selama delapan minggu, dari tanggal tulisannya.
+function weeks() {
+  const m = new Date(); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - (m.getDay() + 6) % 7); const out = [];
+  for (let i = 7; i >= 0; i--) { const a = new Date(m); a.setDate(a.getDate() - 7 * i); const b = new Date(a); b.setDate(b.getDate() + 7); out.push({ a, n: live().filter(x => x.type === 'tulisan' && x.date >= +a && x.date < +b).reduce((s, x) => s + wordsOf(x), 0) }); }
+  return out;
+}
+function chart(w) {
+  const max = Math.max(1, ...w.map(x => x.n)), X = i => 6 + i * (228 / 7), Y = n => 84 - n / max * 70, p = w.map((x, i) => [X(i), Y(x.n)]);
+  const d = p.map(([x, y], i) => i ? `C${(p[i - 1][0] + x) / 2},${p[i - 1][1]} ${(p[i - 1][0] + x) / 2},${y} ${x},${y}` : `M${x},${y}`).join(' '), lab = w.map(x => `Minggu ${day(x.a).replace(/ \d+$/, '')}: ${nf(x.n)} kata`);
+  return `<div class="chart" role="img" aria-label="Kata per minggu. ${lab.join('. ')}"><svg viewBox="0 0 240 92" preserveAspectRatio="none" aria-hidden="true"><path class="base" d="M6 84H234"/><path class="ln" d="${d}"/></svg><i class="dot" style="left:${X(7) / 2.4}%;top:${Y(w[7].n) / .92}%"></i>${w.map((x, i) => `<b class="hit" style="left:${i * 12.5}%" data-tip="${lab[i]}"><i style="left:${(X(i) / 2.4 - i * 12.5) * 8}%;top:${Y(x.n) / .92}%"></i></b>`).join('')}</div>`;
+}
+function composerCard() {
+  return `<form class="card compose" id="quick"><div class="hd2"><h2>Mau nulis apa?</h2><button type="button" class="link" data-act="ideafill">${icon('bulb')}Beri ide</button></div>
+    <div class="kinds" role="radiogroup" aria-label="Bentuk tulisan">${Object.entries(BENTUK).map(([v, o]) => `<label title="${o.d}"><input type="radio" name="q-jenis" value="${v}" ${C.jenis === v ? 'checked' : ''}><span>${icon(o.i)}${o.n}</span></label>`).join('')}</div>
+    <div class="qbox"><textarea id="q-text" aria-label="Tulisan baru"></textarea><div class="qmedia" id="q-media"></div>
+      <div class="qft"><label class="line pick">${icon('image')}Foto / video<input type="file" id="q-in" multiple accept="image/*,video/*"></label><p id="q-st" role="status"></p><button class="line" value="draft" id="q-save">Simpan draft</button><button class="cta" value="lanjut" aria-label="Lanjut menulis di editor">Lanjut<i>${icon('arrow')}</i></button></div></div></form>`;
+}
+const round = x => { const f = face(x); return `<span class="rd">${f ? `<img src="${blob(f.thumb || f.id)}" alt="">` : icon(info(x).i)}</span>`; };
+function dash() {
+  const w = weeks(), t = live().filter(x => x.type === 'tulisan'), k = live().filter(x => x.type === 'karya'), by = {}; for (const x of t) by[jenisOf(x) || 'lain'] = (by[jenisOf(x) || 'lain'] || 0) + 1;
+  const topk = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3), sh = gallery(live()), vid = sh.filter(s => kind(s.m.mime) === 'video').length, dr = drafts().slice(0, 4), last = k[0], lf = last && face(last), st = streak(), tot = t.reduce((a, x) => a + wordsOf(x), 0);
+  const bar = (a, b, l) => `<div class="prog"><span>${l}</span><i><b style="width:${b ? Math.round(a / b * 100) : 0}%"></b></i></div>`;
+  const col = (h, name, d, l, foot) => `<a class="col" href="#${h}"><h3>${name}</h3><p>${d}</p><div class="rds">${l.length ? l.slice(0, 3).map(round).join('') : `<span class="rd nil">${icon('plus')}</span>`}</div>${foot}</a>`;
+  return `<div class="dash">
+    ${composerCard()}
+    <section class="card act"><div class="hd2"><h2>Aktivitas</h2></div><p class="num">${nf(w[7].n)}<small>kata minggu ini</small></p>${chart(w)}
+      <ul class="pct">${topk.length ? topk.map(([j, n]) => `<li>${BENTUK[j]?.n || 'Lainnya'}<b>${Math.round(n / t.length * 100)}%</b></li>`).join('') : '<li>Grafiknya jalan begitu kamu menulis.</li>'}</ul></section>
+    <section class="card ink last"><div class="hd2"><h2>Karya</h2><button class="k" data-act="upload" aria-label="Unggah karya">${icon('plus')}</button></div>
+      <a href="#${last ? 'baca-' + esc(last.id) : 'karya'}"><div class="ring">${obj('pilin')}${lf ? `<img class="in" src="${blob(lf.thumb || lf.id)}" alt="">` : ''}</div><b>${last ? esc(titleOf(last)) : 'Pajang hasil jadimu'}</b><p>${last ? `${info(last).n}, ${ago(last.date)}` : 'Desain, naskah PDF, video, atau audio.'}</p></a></section>
+    <section class="card draf"><div class="hd2"><h2>${dr.length ? 'Lanjutkan draft' : 'Butuh ide?'}</h2><button class="k dark" data-act="add" aria-label="Tulisan baru">${icon('plus')}</button></div>
+      <ul class="files">${dr.length ? dr.map(x => `<li><a href="#tulis-${esc(x.id)}">${tileOf(x)}<span><b>${esc(titleOf(x))}</b><small>${info(x).n}, ${ago(x.updated || x.date)}</small></span></a></li>`).join('') : [0, 1, 2].map(i => `<li><button data-act="idea" data-n="${i}"><span class="tile">${icon('bulb')}</span><span><b>${idea(i + 1)}</b></span></button></li>`).join('')}</ul></section>
+    <section class="broad"><div class="card stats"><h2>Koleksimu</h2>${[['Tulisan', t.length], ['Kata', tot], ['Foto & video', sh.length], ['Hari beruntun', st]].map(([l, n]) => `<p><small>${l}</small><b>${nf(n)}</b></p>`).join('')}</div>
+      <div class="card ink cols">${col('tulisan', 'Tulisan', 'Diketik di sini: jurnal, puisi, sajak, cerpen.', t, bar(t.filter(x => x.status === 'terbit').length, t.length, `${t.filter(x => x.status === 'terbit').length} dari ${t.length} terbit`))}
+      ${col('galeri', 'Galeri', 'Foto dan video dari tulisan, terkumpul sendiri.', live().filter(x => x.type !== 'karya' && mediaOf(x).length), bar(sh.length - vid, sh.length, `${sh.length - vid} foto, ${vid} video`))}
+      ${col('karya', 'Karya', 'Hasil jadi yang diunggah: desain, naskah PDF.', k, bar(k.filter(x => x.vis === 'publik').length, k.length, `${k.filter(x => x.vis === 'publik').length} dari ${k.length} publik`))}</div></section></div>`;
+}
+const hello = () => { const h = new Date().getHours(), n = site('penulis').split(/\s+/)[0]; return `Selamat ${h < 4 ? 'malam' : h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18.5 ? 'sore' : 'malam'}${n ? ', ' + n : ''}`; };
 
 function home() {
-  const all = done(), fav = all.filter(x => x.fav), feat = (fav.length ? fav : all).slice(0, 5), t = done('tulisan').slice(0, 6), k = done('karya').slice(0, 6), dr = drafts().slice(0, 3);
-  const photos = done('foto').flatMap(x => (x.media || []).filter(m => kind(m.mime) === 'foto').map(m => ({ x, m }))).slice(0, 16);
-  const tags = [...new Set(all.flatMap(x => x.tags || []))].slice(0, 14), st = streak(), mos = t.length > 3 && t.length < 6 ? t.slice(0, t.length === 5 ? 5 : 3) : t;
-  const side = !S.owner ? '' : dr.length ? `<aside class="side"><h2>Lanjut nulis</h2><ul>${dr.map(x => `<li><a href="#tulis-${esc(x.id)}">${pic(x, { morph: false })}<div><h3>${esc(titleOf(x))}</h3><p class="meta">Draft, ${wordsOf(x)} kata</p></div></a></li>`).join('')}</ul>${dr.length < 3 ? ideas(3 - dr.length) : ''}</aside>`
-    : `<aside class="side"><h2>Butuh ide?</h2>${ideas(3)}</aside>`;
-  const tick = (tags.length ? [...tags, ...tags].slice(0, Math.max(8, tags.length)) : ['Tulisan', 'Foto', 'Karya', 'Catatan', 'Video', 'Desain', 'Dokumen', 'Cerita']).map(x => tags.length ? `<a href="#tulisan" data-act="tag" data-tag="${esc(x)}">${esc(x)}</a>` : `<span>${x}</span>`).join('');
-  return `<section class="hero band${S.owner ? '' : ' duo'}"><div class="copy"><h1>${words(site('judul'))}</h1><p class="dek">${esc(site('dek'))}</p><div class="row own"><button class="solid" data-act="write">${icon('pen')}Mulai nulis</button><button class="line" data-act="upload">${icon('up')}Unggah</button></div></div>
-    ${feat.length ? sliderHtml(feat.map(slideOf), { auto: true, key: 'home' }) : sliderHtml(intro(), { auto: true, key: 'intro' })}${side}</section>
-  <div class="ticker" aria-hidden="${!tags.length}"><div>${tick}</div><div aria-hidden="true" inert>${tick}</div></div>
-  <section class="band">${sec('Tulisan terbaru', t.length ? 'tulisan' : '', 'Semua tulisan')}${mos.length ? `<div class="mosaic n${mos.length}">${mos.map(story).join('')}</div>` : invite('text', 'Tulisan pertama kamu muncul di sini', 'Mulai dari nol, atau unggah berkas Word dan Markdown yang sudah ada.', 'write', 'Mulai nulis')}</section>
-  <section class="band night">${sec('Galeri foto', photos.length ? 'foto' : '', 'Semua foto')}${photos.length ? `<div class="track strip">${photos.map(({ x, m }, i) => `<button data-act="light" data-from="home" data-i="${i}" aria-label="Buka foto ${esc(m.cap || titleOf(x))}" style="aspect-ratio:${Math.min(1.7, Math.max(.66, (m.w || 4) / (m.h || 3)))}"><div class="pic"><img src="${blob(m.thumb || m.id)}" alt="${esc(m.cap || '')}" loading="lazy" draggable="false" data-seed="${esc(m.id)}"></div></button>`).join('')}</div>` : invite('image', 'Dinding fotonya masih kosong', 'Tarik foto ke halaman ini, atau pilih dari galeri HP.', 'upload', 'Unggah foto')}</section>
-  <section class="band">${sec('Karya pilihan', k.length ? 'karya' : '', 'Semua karya')}${k.length ? `<div class="works">${k.map(work).join('')}</div>` : invite('frame', 'Belum ada karya yang dipajang', 'Bisa desain, video, PDF, slide, atau dokumen apa pun.', 'upload', 'Unggah karya')}</section>
-  <section class="band sage own"><form id="quick"><h2 class="rl">Catat cepat</h2><textarea id="q-text" aria-label="Catatan cepat" placeholder="${esc(idea())}"></textarea><div class="row"><p>Masuk sebagai draft privat. Baris pertama jadi judulnya.</p><button class="solid">Simpan catatan</button></div></form>
-    <div class="rr"><div class="nums"><div><b>${st.n}</b>hari berturut-turut</div><div><b>${S.items.filter(x => !x.trash && x.type === 'tulisan').reduce((a, x) => a + wordsOf(x), 0).toLocaleString('id-ID')}</b>kata ditulis</div></div><div class="heat" role="img" aria-label="Hari kamu mencatat selama 16 minggu terakhir">${st.cells}</div></div></section>`;
+  const all = done(), fav = all.filter(x => x.fav), feat = (fav.length ? fav : all).slice(0, 5), t = done('tulisan'), k = done('karya').slice(0, 3), ph = gallery(all).slice(0, 14), by = [...new Set(t.map(jenisOf).filter(Boolean))];
+  const about = `<section class="card ink about">${obj('pena')}<div class="who">${ava()}<p><b>${esc(site('penulis') || site('nama'))}</b><small>${esc(site('peran'))}</small></p></div><p>${esc(site('dek'))}</p>${t.length ? `<a class="cta inv" href="#tulisan">Baca tulisan<i>${icon('arrow')}</i></a>` : ''}</section>`;
+  const front = S.owner ? dash() : `<div class="front">${feat.length ? sliderHtml(feat.map(slideOf), { auto: true, key: 'home' }) : `<section class="card soon">${obj('halaman')}<h2>Belum ada tulisan yang dibuka untuk umum</h2><p>Begitu ada yang terbit, tulisannya muncul di sini.</p></section>`}${about}</div>`;
+  return `${top(esc(S.owner ? hello() : site('judul')), '', { big: true })}${front}
+    ${S.owner && feat.length ? `<section class="part">${sec(fav.length ? 'Pilihanmu' : 'Baru terbit')}${sliderHtml(feat.map(slideOf), { auto: true, key: 'home' })}</section>` : ''}
+    ${t.length ? `<section class="part">${sec('Tulisan terbaru', 'tulisan', 'Semua tulisan')}${by.length > 1 ? `<div class="filters">${by.map(j => `<button class="chip" data-act="gojenis" data-t="${j}">${icon(BENTUK[j].i)}${BENTUK[j].n}</button>`).join('')}</div>` : ''}<div class="grid3">${t.slice(0, 6).map(story).join('')}</div></section>` : ''}
+    ${ph.length ? `<section class="part">${sec('Galeri', 'galeri', 'Semua foto')}<div class="track strip">${ph.map(({ x, m }, i) => `<button data-act="light" data-from="home" data-i="${i}" aria-label="Buka ${esc(m.cap || titleOf(x))}" style="aspect-ratio:${Math.min(1.7, Math.max(.66, (m.w || 4) / (m.h || 3)))}"><div class="pic">${shot(m)}</div></button>`).join('')}</div></section>` : ''}
+    ${k.length ? `<section class="part">${sec('Karya', 'karya', 'Semua karya')}<div class="works">${k.map(work).join('')}</div></section>` : ''}`;
 }
-const work = x => `<a class="work rv" href="#baca-${esc(x.id)}">${pic(x, { badge: (x.media || []).some(m => kind(m.mime) === 'video') ? `<span class="badge">${icon('play')}Video</span>` : (x.media || []).some(m => m.mime === 'application/pdf') ? `<span class="badge">${icon('file')}PDF</span>` : '' })}<div><h3>${esc(titleOf(x))}</h3>${x.dek ? `<p>${esc(x.dek)}</p>` : ''}</div>${meta(x)}</a>`;
+const shot = m => `${m.thumb || kind(m.mime) === 'foto' ? `<img src="${blob(m.thumb || m.id)}" alt="${esc(m.cap || '')}" loading="lazy" draggable="false" data-seed="${esc(m.id)}">` : cover(m.id)}${kind(m.mime) === 'video' ? `<span class="badge">${icon('play')}Video</span>` : ''}`;
+const work = x => { const o = info(x), m = (x.media || [])[0]; return `<a class="work rv" href="#baca-${esc(x.id)}">${face(x) ? pic(x) : `<div class="pic objpic" data-cover="${esc(x.id)}">${obj(o.g)}</div>`}<div><span class="tag">${icon(o.i)}${o.n}</span><h3>${esc(titleOf(x))}</h3>${x.dek ? `<p>${esc(x.dek)}</p>` : ''}<div class="meta"><time>${day(x.date)}</time>${m ? `<span>${size(m.size)}</span>` : ''}</div></div></a>`; };
 
 // ---------- daftar ----------
-const chips = (type, list) => { const tags = [...new Set(list.flatMap(x => x.tags || []))]; if (F[type].tag && !tags.includes(F[type].tag)) F[type].tag = ''; return tags.length ? `<div class="filters" role="group" aria-label="Saring topik"><button class="chip" data-act="ftag" data-t="" aria-pressed="${!F[type].tag}">Semua topik</button>${tags.map(t => `<button class="chip" data-act="ftag" data-t="${esc(t)}" aria-pressed="${F[type].tag === t}">${esc(t)}</button>`).join('')}</div>` : ''; };
-const head = (t, n, act, b) => `<div class="head"><div class="sec" style="margin:0"><h1>${t}</h1><button class="solid own" data-act="${act}">${b}</button></div>${n}</div>`;
-const tagged = (type, l) => F[type].tag ? l.filter(x => x.tags?.includes(F[type].tag)) : l;
+const tagsOf = (key, list) => { const tags = [...new Set(list.flatMap(x => x.tags || []))]; if (F[key].tag && !tags.includes(F[key].tag)) F[key].tag = ''; return tags.length ? `<select id="f-tag" data-k="${key}" aria-label="Topik"><option value="">Semua topik</option>${tags.map(t => `<option ${F[key].tag === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''; };
+const tagged = (key, l) => F[key].tag ? l.filter(x => x.tags?.includes(F[key].tag)) : l;
+const chip = (act, v, on, t) => `<button class="chip" data-act="${act}" data-t="${v}" aria-pressed="${on}">${t}</button>`;
 
 function writings() {
-  const f = F.tulisan; let l = live().filter(x => x.type === 'tulisan'); if (!S.owner) l = l.filter(x => x.status === 'terbit');
-  const bar = chips('tulisan', l), n = { semua: l.length, draft: l.filter(x => x.status !== 'terbit').length, favorit: l.filter(x => x.fav).length };
-  l = tagged('tulisan', l); if (f.show === 'draft') l = l.filter(x => x.status !== 'terbit'); if (f.show === 'favorit') l = l.filter(x => x.fav);
+  const f = F.tulisan, all = live().filter(x => x.type === 'tulisan' && (S.owner || x.status === 'terbit')); let l = tagged('tulisan', all);
+  const n = { semua: l.length, draft: l.filter(x => x.status !== 'terbit').length, favorit: l.filter(x => x.fav).length }, cnt = {}; for (const x of l) cnt[jenisOf(x)] = (cnt[jenisOf(x)] || 0) + 1; if (f.jenis && !cnt[f.jenis]) f.jenis = '';
+  if (f.show === 'draft') l = l.filter(x => x.status !== 'terbit'); if (f.show === 'favorit') l = l.filter(x => x.fav); if (f.jenis) l = l.filter(x => jenisOf(x) === f.jenis);
   if (f.sort === 'lama') l = [...l].reverse(); if (f.sort === 'panjang') l = [...l].sort((a, b) => wordsOf(b) - wordsOf(a)); if (f.sort === 'edit') l = [...l].sort((a, b) => b.updated - a.updated);
-  return `<section class="band page">${head('Tulisan', `<div class="filters">${[['semua', 'Semua'], ['draft', 'Draft'], ['favorit', 'Favorit']].filter(([k]) => S.owner || k !== 'draft').map(([k, t]) => `<button class="chip" data-act="fshow" data-t="${k}" aria-pressed="${f.show === k}">${t} ${n[k]}</button>`).join('')}<select id="f-sort" aria-label="Urutkan" style="width:auto;min-height:42px;padding:6px 10px">${[['baru', 'Terbaru'], ['lama', 'Terlama'], ['edit', 'Terakhir diedit'], ['panjang', 'Terpanjang']].map(([v, t]) => `<option value="${v}" ${f.sort === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>${bar}`, 'write', 'Tulis baru')}
-    ${l.length ? `<div class="rows">${l.map(x => `<a class="rowitem rv" href="#${x.status === 'terbit' ? 'baca' : 'tulis'}-${esc(x.id)}"><div class="txt">${x.status !== 'terbit' ? '<span class="tag draft">Draft</span>' : x.tags?.[0] ? `<span class="tag">${esc(x.tags[0])}</span>` : ''}<h2>${esc(titleOf(x))}</h2><p>${esc(x.dek || textOf(x).slice(0, 220))}</p>${meta(x)}</div>${pic(x)}</a>`).join('')}</div>` : n.semua ? '<p class="none">Tidak ada tulisan yang cocok dengan saringan ini.</p>' : invite('text', 'Belum ada tulisan', 'Mulai dari nol, atau unggah berkas Word dan Markdown.', 'write', 'Mulai nulis')}</section>`;
+  return `${top('Tulisan', S.owner ? 'Semua yang kamu ketik di sini, lengkap dengan foto dan videonya.' : `Kumpulan tulisan ${esc(site('penulis') || site('nama'))}.`)}
+    ${all.length ? `<div class="filters">${chip('fjenis', '', !f.jenis, 'Semua bentuk')}${Object.entries(BENTUK).filter(([j]) => cnt[j]).map(([j, o]) => chip('fjenis', j, f.jenis === j, `${icon(o.i)}${o.n}<small>${cnt[j]}</small>`)).join('')}</div>
+    <div class="filters">${[['semua', 'Semua'], ['draft', 'Draft'], ['favorit', 'Favorit']].filter(([k]) => S.owner || (k === 'favorit' && n.favorit)).map(([k, t]) => chip('fshow', k, f.show === k, `${t}<small>${n[k]}</small>`)).join('')}<select id="f-sort" aria-label="Urutkan">${[['baru', 'Terbaru'], ['lama', 'Terlama'], ['edit', 'Terakhir diedit'], ['panjang', 'Terpanjang']].map(([v, t]) => `<option value="${v}" ${f.sort === v ? 'selected' : ''}>${t}</option>`).join('')}</select>${tagsOf('tulisan', all)}</div>` : ''}
+    ${l.length ? `<div class="rows">${l.map(x => `<a class="rowitem card rv" href="#${x.status === 'terbit' ? 'baca' : 'tulis'}-${esc(x.id)}"><div class="txt"><span class="tag">${icon(info(x).i)}${info(x).n}${x.status !== 'terbit' ? ', draft' : ''}</span><h2>${esc(titleOf(x))}</h2>${x.title || x.dek ? `<p${isPoem(x) ? ' class="pm"' : ''}>${esc((x.dek || textOf(x)).slice(0, 220))}</p>` : ''}${meta(x)}</div>${pic(x)}</a>`).join('')}</div>`
+      : all.length ? '<p class="none">Tidak ada tulisan yang cocok dengan saringan ini.</p>' : S.owner ? none('halaman', 'Belum ada tulisan', 'Pilih bentuknya, lalu mulai ketik. Foto dan video bisa langsung dimasukkan ke dalamnya.', forms()) : none('halaman', 'Belum ada tulisan', 'Tulisan yang sudah terbit akan muncul di sini.')}`;
 }
-const shots = l => l.flatMap(x => (x.media || []).filter(m => ['foto', 'video'].includes(kind(m.mime))).map(m => ({ x, m })));
+const forms = () => `<div class="forms">${Object.entries(BENTUK).map(([j, o]) => `<button data-act="write" data-j="${j}"><span class="tile">${icon(o.i)}</span><span><b>${o.n}</b><small>${o.d}</small></span></button>`).join('')}</div>`;
+
+// Galeri terisi sendiri dari foto dan video di dalam tulisan (dan album lama).
+const gallery = l => l.filter(x => x.type !== 'karya').flatMap(x => mediaOf(x).map(m => ({ x, m })));
+const gal = () => gallery(tagged('galeri', S.owner ? live() : done())).filter(s => !F.galeri.show || kind(s.m.mime) === F.galeri.show);
 function photos() {
-  const base = S.owner ? live().filter(x => x.type === 'foto') : done('foto'), l = shots(tagged('foto', base));
-  return `<section class="band page">${head('Foto', chips('foto', base), 'upload', 'Unggah foto')}${l.length ? `<div class="wall">${l.map(({ x, m }, i) => `<button data-act="light" data-from="foto" data-i="${i}" class="rv" aria-label="Buka ${esc(m.cap || titleOf(x))}"><div class="pic" style="aspect-ratio:${m.w || 4}/${m.h || 3}">${m.thumb || kind(m.mime) === 'foto' ? `<img src="${blob(m.thumb || m.id)}" alt="${esc(m.cap || '')}" loading="lazy" data-seed="${esc(m.id)}">` : cover(m.id)}${kind(m.mime) === 'video' ? `<span class="badge">${icon('play')}Video</span>` : ''}</div></button>`).join('')}</div>` : invite('image', 'Belum ada foto', 'Pilih banyak sekaligus. Lokasi di dalam foto ikut dihapus saat diunggah.', 'upload', 'Unggah foto')}</section>`;
+  const base = S.owner ? live() : done(), all = gallery(base), f = F.galeri, l = gal(), n = k => all.filter(s => kind(s.m.mime) === k).length;
+  return `${top('Galeri', S.owner ? 'Foto dan video dari semua tulisanmu berkumpul di sini sendiri. Untuk menambah, masukkan fotonya saat menulis.' : 'Foto dan video dari semua tulisan.')}
+    ${all.length ? `<div class="filters">${[['', 'Semua', all.length], ['foto', 'Foto', n('foto')], ['video', 'Video', n('video')]].map(([k, t, c]) => chip('gshow', k, f.show === k, `${t}<small>${c}</small>`)).join('')}${tagsOf('galeri', all.map(s => s.x))}</div>` : ''}
+    ${l.length ? `<div class="wall">${l.map(({ x, m }, i) => `<button data-act="light" data-from="galeri" data-i="${i}" class="rv" aria-label="Buka ${esc(m.cap || titleOf(x))}"><div class="pic" style="aspect-ratio:${m.w || 4}/${m.h || 3}">${shot(m)}<span class="lbl">${icon(info(x).i)}<b>${esc(titleOf(x))}</b></span></div></button>`).join('')}</div>`
+      : all.length ? '<p class="none">Belum ada yang cocok dengan saringan ini.</p>' : S.owner ? none('batu', 'Belum ada foto atau video', 'Saat menulis jurnal, puisi, atau bentuk lain, tekan Foto / video. Hasilnya tampil di dalam tulisan dan ikut masuk ke sini.', `<button class="cta" data-act="add">Tulis dengan foto<i>${icon('arrow')}</i></button>`) : none('batu', 'Belum ada foto', 'Foto dari tulisan yang terbit akan muncul di sini.')}`;
 }
+
 function works() {
-  const base = S.owner ? live().filter(x => x.type === 'karya') : done('karya'), l = tagged('karya', base);
-  return `<section class="band page">${head('Karya', chips('karya', base), 'upload', 'Unggah karya')}${l.length ? `<div class="works">${l.map(work).join('')}</div>` : invite('frame', 'Belum ada karya', 'Bisa desain, video, PDF, slide, atau dokumen apa pun.', 'upload', 'Unggah karya')}</section>`;
+  const all = S.owner ? live().filter(x => x.type === 'karya') : done('karya'), f = F.karya, base = tagged('karya', all), n = {}; for (const x of all) n[jenisOf(x)] = (n[jenisOf(x)] || 0) + 1; if (f.jenis && !n[f.jenis]) f.jenis = '';
+  const l = f.jenis ? base.filter(x => jenisOf(x) === f.jenis) : base, cats = Object.entries(KARYA).filter(([j]) => S.owner || (n[j] && Object.keys(n).length > 1));
+  return `${top('Karya', S.owner ? 'Tempat memajang hasil yang <b>sudah jadi</b> dalam bentuk berkas, seperti desain atau naskah PDF. Kalau masih mau diketik, pakai <a href="#tulisan">Tulisan</a>.' : `Desain, naskah, dan rekaman yang sudah selesai dari ${esc(site('penulis') || site('nama'))}.`, { act: S.owner ? `<button class="cta" data-act="upload">Unggah karya<i>${icon('up')}</i></button>` : '' })}
+    ${cats.length ? `<div class="cats">${cats.map(([j, o]) => `<article class="card cat${f.jenis === j ? ' on' : ''}">${obj(o.g)}<h2>${o.n}</h2><p>${o.d}</p><div class="cf">${n[j] ? `<button class="chip" data-act="kjenis" data-t="${j}" aria-pressed="${f.jenis === j}" aria-label="Tampilkan ${n[j]} ${o.n}">${n[j]} karya</button>` : `<small>${o.f}</small>`}<button class="k dark own" data-act="upload" data-j="${j}" aria-label="Unggah ${o.n}">${icon('plus')}</button></div></article>`).join('')}</div>` : ''}
+    ${all.length ? `<div class="sec"><h2>${f.jenis ? KARYA[f.jenis].n : 'Semua karya'}</h2>${tagsOf('karya', all)}</div><div class="works">${l.map(work).join('')}</div>` : S.owner ? '' : none('buku', 'Belum ada karya', 'Karya yang sudah dibuka untuk umum akan muncul di sini.')}`;
+}
+
+function guide() {
+  const G = [['pena', 'Menulis', 'Tekan <b>Tulis</b>, pilih bentuknya: jurnal, puisi, sajak, cerpen, dan lainnya. Tampilan halamannya menyesuaikan. Tulisan tersimpan sendiri selagi kamu mengetik.', 'add', 'Mulai menulis'],
+    ['halaman', 'Foto dan video', 'Masukkan langsung di dalam tulisan. Tekan <b>Foto / video</b>, tarik berkasnya ke halaman, atau tempel. Beberapa foto berurutan otomatis dijejer rapi.', '', ''],
+    ['batu', 'Galeri', 'Kamu tidak perlu mengunggah ke sini. Semua foto dan video dari tulisanmu terkumpul sendiri, dan bisa dibuka layar penuh.', '#galeri', 'Buka galeri'],
+    ['buku', 'Karya', 'Untuk hasil yang sudah jadi: desain, naskah PDF, video, atau audio. PDF bisa dibaca langsung tanpa diunduh.', '#karya', 'Buka karya'],
+    ['cincin', 'Privat atau publik', 'Semua tulisan privat dulu. Saat menerbitkan, kamu pilih: untuk kamu sendiri, atau untuk semua orang. Bisa diubah lagi kapan saja.', '', ''],
+    ['kotak', 'Cari dan cadangkan', 'Tekan <b>/</b> untuk mencari di semua isi. Di Pengaturan ada tombol untuk mengunduh seluruh koleksimu dalam satu ZIP.', 'site', 'Buka pengaturan']];
+  return `${top('Panduan', 'Enam hal yang perlu kamu tahu. Cukup dibaca sekali.')}<div class="guide">${G.map(([g, t, p, a, l]) => `<article class="card rv">${obj(g)}<h2>${t}</h2><p>${p}</p>${!a ? '' : a[0] === '#' ? `<a class="line" href="${a}">${l}</a>` : `<button class="line" data-act="${a}">${l}</button>`}</article>`).join('')}</div>`;
 }
 function bin() {
   const l = S.items.filter(x => x.trash).sort((a, b) => b.trash - a.trash);
-  return `<section class="band page"><div class="head"><h1>Sampah</h1><p class="dek">Item di sini masih bisa dikembalikan sampai kamu hapus permanen.</p></div>${l.length ? `<div class="rows">${l.map(x => `<div class="rowitem"><div class="txt"><span class="tag draft">${NAMES[x.type]}</span><h2>${esc(titleOf(x))}</h2><p>Dibuang ${day(x.trash)}</p><div class="tags"><button class="line" data-act="restore" data-id="${esc(x.id)}">Kembalikan</button><button class="line danger" data-act="destroy" data-id="${esc(x.id)}">Hapus permanen</button></div></div>${pic(x, { morph: false })}</div>`).join('')}</div>` : '<p class="none">Sampahnya kosong.</p>'}</section>`;
+  return `${top('Sampah', 'Isinya masih bisa dikembalikan sampai kamu hapus permanen.')}${l.length ? `<div class="rows">${l.map(x => `<div class="rowitem card"><div class="txt"><span class="tag">${icon(info(x).i)}${info(x).n}</span><h2>${esc(titleOf(x))}</h2><p>Dibuang ${day(x.trash)}</p><div class="tags"><button class="line" data-act="restore" data-id="${esc(x.id)}">Kembalikan</button><button class="line" data-act="destroy" data-id="${esc(x.id)}">Hapus permanen</button></div></div>${pic(x, { morph: false })}</div>`).join('')}</div>` : none('cincin', 'Sampahnya kosong', 'Tulisan dan karya yang kamu buang akan muncul di sini.')}`;
 }
 
 // ---------- baca ----------
 const open1 = x => x.vis === 'publik' && x.status === 'terbit' && !x.trash;
 function read(id) {
-  const x = byId(id); if (!x || (x.trash && !S.owner)) return `<section class="band page"><div class="head"><h1>Halaman ini tidak ada</h1><p class="dek">Mungkin sudah dihapus, atau masih privat.</p></div><a class="solid" href="#beranda">Ke beranda</a></section>`;
-  const vis = (x.media || []).filter(m => ['foto', 'video'].includes(kind(m.mime))), docs = (x.media || []).filter(m => !vis.includes(m)), same = done(x.type), i = same.findIndex(y => y.id === id), near = same.length > 1 && i >= 0 ? [...new Set([same[(i + 1) % same.length], same[(i - 1 + same.length) % same.length]])].filter(y => y.id !== id) : [];
-  const solo = vis.length > 0, body = html(x.ops);
-  const text = `<div class="txt"><span class="tag${x.status === 'terbit' ? '' : ' draft'}">${x.status === 'terbit' ? NAMES[x.type] : 'Draft'}</span><h1>${esc(titleOf(x))}</h1>${x.dek ? `<p class="dek">${esc(x.dek)}</p>` : ''}${meta(x)}${x.tags?.length ? `<div class="tags">${x.tags.map(t => `<a class="chip" href="#tulisan" data-act="tag" data-tag="${esc(t)}">${esc(t)}</a>`).join('')}</div>` : ''}</div>`;
-  return `<div class="bar"></div><div class="actions"><button class="icon" data-act="back" aria-label="Kembali">${icon('back')}</button><span class="gap"></span>
-    ${open1(x) ? `<button class="icon" data-act="share" data-id="${esc(id)}" aria-label="Bagikan link">${icon('link')}</button>` : ''}<button class="icon own" data-act="fav" data-id="${esc(id)}" aria-pressed="${!!x.fav}" aria-label="Favorit" ${x.fav ? 'style="color:var(--accent)"' : ''}>${icon('heart').replace('<path', x.fav ? '<path fill="currentColor"' : '<path')}</button>
-    <button class="line own" data-act="vis" data-id="${esc(id)}">${icon(x.vis === 'publik' ? 'globe' : 'lock')}${x.vis === 'publik' ? 'Publik' : 'Privat'}</button><button class="icon own" data-act="trash" data-id="${esc(id)}" aria-label="Buang ke sampah">${icon('trash')}</button><a class="solid own" href="#tulis-${esc(id)}">${icon('pen')}Edit</a></div>
-  <article>${solo ? `<div class="band art-top solo">${text}</div>${sliderHtml(vis.map((m, j) => `<div class="slide">${kind(m.mime) === 'video' ? `<video src="${blob(m.id)}" controls playsinline preload="metadata" ${m.thumb ? `poster="${blob(m.thumb)}"` : ''}></video>` : `<img src="${blob(m.id)}" alt="${esc(m.cap || '')}" data-act="light" data-from="item" data-i="${j}" data-seed="${esc(m.id)}" style="cursor:zoom-in">`}${m.cap ? `<p class="note">${esc(m.cap)}</p>` : ''}</div>`), { cls: 'show', key: 'i' + id }).replace('class="slider', `data-cover="${esc(id)}" class="slider`)}` : `<div class="band art-top">${text}${pic(x, { full: true })}</div>`}
-  ${docs.length ? `<div class="files">${docs.map(m => embed.berkas(m) + (kind(m.mime) === 'teks' ? `<pre class="peek" data-peek="${esc(m.id)}">Memuat isi…</pre>` : '')).join('')}</div>` : ''}
-  ${body ? `<div class="body">${body}</div>` : ''}</article>
+  const x = byId(id); if (!x || (x.trash && !S.owner)) return `${top('Halaman ini tidak ada')}${none('batu', 'Tidak ketemu', 'Mungkin sudah dihapus, atau masih privat.', '<a class="line" href="#beranda">Ke beranda</a>')}`;
+  const att = (x.media || []).filter(m => ['foto', 'video'].includes(kind(m.mime))), docs = (x.media || []).filter(m => !att.includes(m)), same = done(x.type), i = same.findIndex(y => y.id === id), near = same.length > 1 && i >= 0 ? [...new Set([same[(i + 1) % same.length], same[(i - 1 + same.length) % same.length]])].filter(y => y.id !== id) : [];
+  const o = info(x), body = html(x.ops, isPoem(x)), hero = x.cover || (!att.length && !docs.length && !mediaOf(x).length && !['puisi', 'sajak', 'surat', 'catatan'].includes(x.jenis)), who = esc(site('penulis') || site('nama'));
+  return `<div class="bar"></div><header class="top edtop"><div class="tl"><button class="k" data-act="back" aria-label="Kembali">${icon('back')}</button></div><div class="tools">
+    ${open1(x) ? `<button class="k" data-act="share" data-id="${esc(id)}" aria-label="Bagikan link">${icon('link')}</button>` : ''}<button class="k own" data-act="fav" data-id="${esc(id)}" aria-pressed="${!!x.fav}" aria-label="Favorit">${icon('heart')}</button>
+    <button class="line own" data-act="vis" data-id="${esc(id)}" title="Ubah siapa yang bisa lihat">${icon(x.vis === 'publik' ? 'globe' : 'lock')}<span>${x.vis === 'publik' ? 'Publik' : 'Privat'}</span></button><button class="k own" data-act="trash" data-id="${esc(id)}" aria-label="Buang ke sampah">${icon('trash')}</button><a class="cta own" href="#tulis-${esc(id)}"><span>Edit</span><i>${icon('pen')}</i></a></div></header>
+  <article class="paper read" data-jenis="${jenisOf(x)}" data-type="${x.type}">${hero ? pic(x, { full: true }) : ''}
+    <div class="arthead"><span class="tag">${icon(o.i)}${o.n}${x.status === 'terbit' ? '' : ', draft'}</span><h1>${esc(titleOf(x))}</h1>${x.dek ? `<p class="dek">${esc(x.dek)}</p>` : ''}<div class="by">${ava()}<p><b>${who}</b><span>${day(x.date)}${x.type === 'tulisan' ? ', ' + mins(x) : ''}</span></p></div></div>
+    ${att.length ? sliderHtml(att.map((m, j) => `<div class="slide">${kind(m.mime) === 'video' ? `<video src="${blob(m.id)}" controls playsinline preload="metadata" ${m.thumb ? `poster="${blob(m.thumb)}"` : ''}></video>` : `<img src="${blob(m.id)}" alt="${esc(m.cap || '')}" data-act="light" data-from="item" data-i="${j}" data-seed="${esc(m.id)}">`}${m.cap ? `<p class="note">${esc(m.cap)}</p>` : ''}</div>`), { cls: 'show', key: 'i' + id }) : ''}
+    ${docs.length ? `<div class="docs">${docs.map(m => kind(m.mime) === 'pdf' ? pdf.reader(m, esc) : embed.berkas(m) + (kind(m.mime) === 'teks' ? `<pre class="peek" data-peek="${esc(m.id)}">Memuat isi…</pre>` : '')).join('')}</div>` : ''}
+    ${body ? `<div class="body" data-from="${att.length}">${body}</div>` : ''}
+    ${x.tags?.length ? `<div class="tags end">${x.tags.map(t => `<a class="chip" href="#tulisan" data-act="tag" data-tag="${esc(t)}">${esc(t)}</a>`).join('')}</div>` : ''}</article>
   ${near.length ? `<nav class="next" aria-label="Berikutnya">${near.map(story).join('')}</nav>` : ''}`;
 }
 const grab = async id => { const r = await fetch(rawUrl(id)); if (!r.ok) throw r.status; return r; };
 async function peeks() { for (const p of $$('[data-peek]')) try { const t = await (await grab(p.dataset.peek)).text(); p.textContent = t.slice(0, 20000) + (t.length > 20000 ? '\n…' : ''); } catch { p.textContent = 'Isinya belum bisa ditampilkan. Unduh berkasnya untuk membaca.'; } }
+// Foto di dalam tulisan bisa dibuka layar penuh, PDF dibaca di tempat.
+function dress() {
+  const b = $('.body', view); if (b) $$('.ph img, .ph video', b).forEach((e, i) => { if (e.tagName === 'IMG') Object.assign(e.dataset, { act: 'light', from: 'item', i: +b.dataset.from + i }); });
+  $$('.body .filecard', view).forEach(c => { const a = $('a[href^="/f/"]:not([download])', c); if (a) c.after(Object.assign(document.createElement('template'), { innerHTML: pdf.reader({ id: decodeURIComponent(a.pathname.slice(3)), name: $('b', c).textContent }, esc) }).content), c.remove(); });
+  $$('[data-pdf]', view).forEach(pdf.mount);
+}
 
 // ---------- navigasi ----------
-const parse = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'beranda', m = /^(baca|tulis)-(.+)$/.exec(h); return m ? { p: m[1], id: m[2], h } : { p: ['tulisan', 'foto', 'karya', 'sampah'].includes(h) ? h : 'beranda', h }; };
+const parse = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'beranda', m = /^(baca|tulis)-(.+)$/.exec(h); return m ? { p: m[1], id: m[2], h } : { p: h === 'foto' ? 'galeri' : ['tulisan', 'galeri', 'karya', 'sampah', 'panduan'].includes(h) ? h : 'beranda', h }; };
 let cur = null, sig = '', fresh = null, stack = [], pos = {};
 history.scrollRestoration = 'manual';
-const markup = r => ({ beranda: home, tulisan: writings, foto: photos, karya: works, sampah: bin, baca: () => read(r.id), tulis: () => { const x = r.x; return x ? ed.editorHtml(x) : read(r.id); } })[r.p]();
+const markup = r => ({ beranda: home, tulisan: writings, galeri: photos, karya: works, sampah: bin, panduan: guide, baca: () => read(r.id), tulis: () => { const x = r.x; return x ? ed.editorHtml(x) : read(r.id); } })[r.p]();
 
 function paint(r, enter) {
   if (S.phase !== 'ready') return waiting();
   if (r.p === 'tulis') r.x = S.owner ? byId(r.id) || (fresh?.id === r.id ? fresh : ed.blank('tulisan', { id: r.id })) : null;
   document.body.classList.toggle('writing', r.p === 'tulis' && !!r.x);
-  view.className = enter ? 'go' : ''; view.innerHTML = markup(r);
+  pdf.close(); view.className = enter ? 'go' : ''; view.dataset.p = r.p; view.innerHTML = markup(r);
   const now = r.id && byId(r.id); document.title = (now ? titleOf(now) + ' | ' : r.p === 'beranda' ? '' : r.p[0].toUpperCase() + r.p.slice(1) + ' | ') + site('nama');
   $('#nav').querySelectorAll('a').forEach(mark); $('#tabs').querySelectorAll('a').forEach(mark);
-  function mark(a) { const on = a.hash === '#' + (r.p === 'baca' || r.p === 'tulis' ? byId(r.id)?.type || 'tulisan' : r.p); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }
-  sliders(view); chrome(); peeks();
+  function mark(a) { const t = byId(r.id)?.type || 'tulisan', on = a.hash === '#' + (r.p === 'baca' || r.p === 'tulis' ? t === 'foto' ? 'galeri' : t : r.p); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }
+  sliders(view); chrome(); peeks(); dress();
   if (r.p === 'tulis' && r.x) { ed.mount(r.x, { focus: enter && !r.x.updated && !r.x.title }); fresh = null; }
-  try { const n = $('#q-text'); if (n) { n.value = localStorage.getItem('rk:cepat') || ''; n.oninput = () => { try { localStorage.setItem('rk:cepat', n.value); } catch { /* abaikan */ } }; } } catch { /* penyimpanan lokal diblokir */ }
+  quick();
 }
 function waiting() {
-  const msg = S.late ? 'Koleksi belum bisa dijangkau. Halaman ini terus mencoba.' : 'Membuka koleksi…';
-  if (!$('.hero .dek', view)) view.innerHTML = `<section class="hero band"><div class="copy"><h1>${esc(site('judul'))}</h1><p class="dek"></p></div><div class="slider wait"></div></section>`;
-  $('.dek', view).textContent = msg;
+  view.innerHTML = `<p class="wait">${S.late ? 'Koleksi belum bisa dijangkau. Halaman ini terus mencoba.' : 'Membuka…'}</p>`;
 }
+// Kotak tulis di beranda: teks tersimpan di perangkat, foto menunggu dikirim.
+function quick() {
+  const n = $('#q-text'); if (!n) return; const st = () => { n.placeholder = BENTUK[C.jenis].ph; };
+  try { n.value = localStorage.getItem('rk:cepat') || ''; } catch { /* penyimpanan lokal diblokir */ }
+  n.oninput = () => { try { localStorage.setItem('rk:cepat', n.value); } catch { /* abaikan */ } }; st(); qmedia();
+  $$('[name=q-jenis]').forEach(r => r.onchange = () => { C.jenis = r.value; st(); }); $('#q-in').onchange = e => { attach([...e.target.files]); e.target.value = ''; };
+}
+const attach = files => { for (const f of files) { if (f.size > MAX) { toast(why({ code: 'too_large' })); continue; } C.files.push({ f, url: ['foto', 'video'].includes(kind(mimeOf(f))) ? URL.createObjectURL(f) : '' }); } qmedia(); };
+const qmedia = () => { const b = $('#q-media'); if (b) b.innerHTML = C.files.map((x, i) => `<span>${kind(mimeOf(x.f)) === 'video' ? `<video src="${x.url}" muted preload="metadata"></video>` : `<img src="${x.url}" alt="">`}<button type="button" class="k dark" data-act="q-del" data-i="${i}" aria-label="Lepas ${esc(x.f.name)}">${icon('x')}</button></span>`).join(''); };
+const split = t => { const [first, ...rest] = t.split('\n'), long = first.length > 90; return { title: long ? first.slice(0, 80).replace(/\s+\S*$/, '') + '…' : first, body: (long ? t : rest.join('\n')).trim() }; };
 const seen = el => { const b = el.getBoundingClientRect(); return b.width && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth; };
 const coverEl = id => $$(`[data-cover="${CSS.escape(id)}"]`, view).find(seen);
 
 function route() {
   const r = parse(); if (cur?.h === r.h) return;
   const from = cur, back = stack.length > 1 && stack[stack.length - 2] === r.h;
-  if (from) pos[from.h] = scrollY;
+  if (from) pos[from.h] = scr().scrollTop;
   if (from?.p === 'tulis') ed.unmount();
   if (back) stack.pop(); else stack.push(r.h);
   cur = r; $$('dialog[open]').forEach(d => d.close());
-  const swap = () => { paint(r, true); scrollTo(0, back ? pos[r.h] || 0 : 0); sig = signature(); };
+  const swap = () => { paint(r, true); scr().scrollTop = back ? pos[r.h] || 0 : 0; sig = signature(); };
   root.dataset.dir = back ? 'back' : 'fwd';
   if (!from || !document.startViewTransition || calm() || document.hidden) swap();
   else {
@@ -147,9 +226,15 @@ const goBack = () => { if (stack.length > 1) go(stack[stack.length - 2]); else g
 
 function chrome() {
   document.body.classList.toggle('owner', S.owner && S.phase === 'ready'); document.body.classList.toggle('visitor', !S.owner && S.phase === 'ready');
-  $('#brand').textContent = site('nama');
-  $('#foot').innerHTML = `<div><b>${esc(site('nama'))}</b><p>${S.phase === 'ready' ? `${done('tulisan').length} tulisan, ${shots(done('foto')).length} foto, dan ${done('karya').length} karya.` : ''}</p></div><nav aria-label="Menu kaki"><button class="own" data-act="site">Kelola situs</button><button class="own" data-act="backup">Cadangkan semua</button><a class="own" href="#sampah">Sampah</a><button class="own" data-act="out">Keluar</button><button class="guest" data-act="login">Masuk</button></nav>`;
+  $$('[data-nama]').forEach(e => { e.textContent = site('nama'); }); $('#b-menu').innerHTML = ava();
+  $('#me').innerHTML = S.phase !== 'ready' ? '' : S.owner ? `<button class="me" data-act="menu">${ava('big')}<b>${esc(site('penulis') || 'Lengkapi profil')}</b><small>${esc(site('peran'))}</small>${icon('chev')}</button>` : `<div class="me">${ava('big')}<b>${esc(site('penulis') || site('nama'))}</b><small>${esc(site('peran'))}</small><button class="line" data-act="login" id="b-login">Masuk</button></div>`;
 }
+const menu = () => open('#d-menu', `${hd('Menu')}<div class="bd menu">${[...(S.owner ? [['site', 'gear', 'Profil dan pengaturan'], ['#panduan', 'help', 'Panduan'], ['#sampah', 'trash', 'Sampah'], ['backup', 'zip', 'Unduh cadangan']] : []), ['theme', root.dataset.theme === 'dark' ? 'sun' : 'moon', root.dataset.theme === 'dark' ? 'Mode terang' : 'Mode gelap'], S.owner ? ['out', 'out', 'Keluar'] : ['login', 'lock', 'Masuk sebagai pemilik']].map(([a, i, t]) => a[0] === '#' ? `<a class="mi" href="${a}">${icon(i)}${t}</a>` : `<button class="mi" data-act="${a}">${icon(i)}${t}</button>`).join('')}</div>`);
+function theme() {
+  const d = root.dataset.theme !== 'dark'; root.dataset.theme = d ? 'dark' : 'light'; try { localStorage.setItem('rk:tema', d ? 'gelap' : 'terang'); } catch { /* abaikan */ }
+  tint(); $$('#b-theme').forEach(b => { b.innerHTML = icon(d ? 'sun' : 'moon'); });
+}
+const tint = () => { $('meta[name=theme-color]').content = root.dataset.theme === 'dark' ? '#101011' : '#ececee'; };
 const signature = () => JSON.stringify([S.phase, S.late, S.owner, S.setup, S.site, S.items.map(x => [x.id, x.updated, x.vis])]);
 let waitBlur = false, rescued = false, asked = false;
 function refresh() {
@@ -162,62 +247,67 @@ function refresh() {
   const first = !sig || JSON.parse(sig)[0] !== 'ready'; sig = s; paint(cur, first);
 }
 
-// ---------- tambah & unggah ----------
-const write = (more = {}) => { fresh = ed.blank('tulisan', { id: newId(), ...more }); $$('dialog[open]').forEach(d => d.close()); go('tulis-' + fresh.id); };
-const U = { files: [], type: 'foto', album: true, busy: false };
-function composer(files = []) {
-  Object.assign(U, { files: [], album: true, busy: false });
-  open('#d-up', `${hd('Unggah')}<div class="bd"><label class="dropbox">${icon('up')}<b>Pilih atau tarik berkas ke sini</b><span>Foto, video, audio, PDF, Word, PowerPoint, Excel, sampai ZIP. Maksimal 100 MB per berkas.</span><input type="file" id="u-in" multiple></label><div id="u-list"></div>
-    <div id="u-form" hidden style="display:contents"></div></div>`);
-  $('#u-in').onchange = e => { add([...e.target.files]); e.target.value = ''; };
-  add(files);
+// ---------- menulis ----------
+const write = (more = {}, files = []) => { fresh = ed.blank('tulisan', { id: newId(), jenis: 'jurnal', ...more }); ed.later(files); $$('dialog[open]').forEach(d => d.close()); go('tulis-' + fresh.id); };
+const picker = () => open('#d-add', `${hd('Mau nulis apa?')}<div class="bd">${forms()}<div class="more2"><label class="opt pick"><span class="k dark">${icon('file')}</span><span><b>Lanjutkan dari dokumen</b><small>Word, Markdown, atau teks jadi tulisan yang bisa diedit</small></span><input type="file" id="a-doc" accept=".docx,.md,.txt" multiple></label><button class="opt" data-act="upload"><span class="k dark">${icon('frame')}</span><span><b>Unggah karya jadi</b><small>Desain, naskah PDF, video, atau audio</small></span></button></div></div>`);
+async function docs(files) {
+  $$('dialog[open]').forEach(d => d.close()); const made = []; let bad = 0;
+  for (const f of files) { toast(`Membuka ${f.name}…`); try { if (!isDoc(f)) throw { code: 'not_doc' }; const it = ed.blank('tulisan', { id: newId(), jenis: 'artikel', updated: Date.now(), ...await ed.importDoc(f) }); await put(it); made.push(it.id); } catch (e) { bad++; toast(why(e)); } }
+  if (made.length) { if (!bad) toast(made.length > 1 ? `${made.length} dokumen jadi draft` : 'Dokumennya siap diedit'); go(made.length === 1 ? 'tulis-' + made[0] : 'tulisan'); }
+}
+// Berkas yang dilepas atau ditempel di mana saja: foto dan video jadi tulisan, sisanya jadi karya.
+const isShot = f => ['foto', 'video'].includes(kind(mimeOf(f)));
+function sortOut(files) {
+  if (!files.length) return; if (cur.p === 'karya') return composer(files);
+  if (files.every(isShot)) { if (cur.p === 'beranda' && $('#q-media')) { attach(files); $('#quick').scrollIntoView({ block: 'nearest' }); return; } return write({}, files); }
+  files.every(isDoc) ? docs(files) : composer(files);
+}
+
+// ---------- unggah karya ----------
+const U = { files: [], jenis: '', auto: true, busy: false };
+function composer(files = [], jenis = '') {
+  $$('dialog[open]').forEach(d => d.close()); Object.assign(U, { files: [], jenis: jenis || F.karya.jenis || 'desain', auto: !jenis, busy: false });
+  open('#d-up', `${hd('Unggah karya')}<div class="bd"><p class="hint">Karya adalah hasil yang sudah jadi. Pilih jenisnya, lalu masukkan berkasnya.</p><div class="kpick" id="u-kind"></div>
+    <label class="dropbox"><span class="k dark">${icon('up')}</span><b>Pilih atau tarik berkas ke sini</b><span id="u-hint"></span><input type="file" id="u-in" multiple></label><div id="u-list"></div><div id="u-form" hidden></div></div>`);
+  $('#u-in').onchange = e => { add([...e.target.files]); e.target.value = ''; }; kinds(); add(files);
+}
+function kinds() {
+  $('#u-kind').innerHTML = Object.entries(KARYA).map(([j, o]) => `<label><input type="radio" name="u-kind" value="${j}" ${U.jenis === j ? 'checked' : ''}><span>${obj(o.g)}${o.n}</span></label>`).join('');
+  const o = KARYA[U.jenis]; $('#u-hint').textContent = `${o.f}. Maksimal 100 MB per berkas.`; o.a ? $('#u-in').accept = o.a : $('#u-in').removeAttribute('accept');
+  $$('[name=u-kind]').forEach(r => r.onchange = () => { U.jenis = r.value; U.auto = false; kinds(); $(`[name=u-kind][value=${U.jenis}]`).focus(); });
 }
 function add(files) {
   for (const f of files) U.files.push({ f, cap: '', url: f.type.startsWith('image/') ? URL.createObjectURL(f) : '', st: f.size > MAX ? why({ code: 'too_large' }) : f.size ? '' : why({ code: 'empty_file' }) });
-  if (files.length) { const g = U.files.filter(x => !x.st); U.type = g.length && g.every(x => isDoc(x.f)) ? 'tulisan' : g.every(x => ['foto', 'video'].includes(kind(mimeOf(x.f)))) ? 'foto' : 'karya'; }
+  const g = U.files.find(x => !x.st); if (files.length && g && U.auto) { U.jenis = guess(mimeOf(g.f), g.f.name); kinds(); }
   form();
 }
 function form() {
-  const keep = { t: $('#u-title')?.value || '', d: $('#u-dek')?.value || '', g: $('#u-tags')?.value || '' }, ok = U.files.filter(x => !x.st), many = ok.length > 1, doc = ok.some(x => isDoc(x.f));
-  $('#u-list').innerHTML = U.files.length ? `<div class="media" style="margin:0">${U.files.map((x, i) => `<div class="mitem"><div class="pic">${x.url ? `<img src="${x.url}" alt="">` : `<span class="ftype">${esc(x.f.name.split('.').pop().slice(0, 5))}</span>`}<button class="icon" data-act="u-del" data-i="${i}" aria-label="Lepas ${esc(x.f.name)}">${icon('x')}</button></div>${x.st ? `<p class="err">${esc(x.st)}</p>` : `<small class="meta" style="overflow-wrap:anywhere">${esc(x.f.name.slice(0, 40))}, ${size(x.f.size)}</small>`}</div>`).join('')}</div>` : '';
+  const keep = { t: $('#u-title')?.value || '', d: $('#u-dek')?.value || '', g: $('#u-tags')?.value || '', v: $('[name=u-vis]:checked')?.value || 'privat' }, ok = U.files.filter(x => !x.st);
+  $('#u-list').innerHTML = U.files.length ? `<div class="media">${U.files.map((x, i) => `<div class="mitem"><div class="pic">${x.url ? `<img src="${x.url}" alt="">` : `<span class="ftype">${esc(x.f.name.split('.').pop().slice(0, 5))}</span>`}<button class="k" data-act="u-del" data-i="${i}" aria-label="Lepas ${esc(x.f.name)}">${icon('x')}</button></div>${x.st ? `<p class="err">${esc(x.st)}</p>` : `<small>${esc(x.f.name.slice(0, 40))}, ${size(x.f.size)}</small>`}</div>`).join('')}</div>` : '';
   const F0 = $('#u-form'); F0.hidden = !ok.length; if (!ok.length) { F0.innerHTML = ''; return; }
-  F0.innerHTML = `<div class="f">Simpan sebagai<div class="seg">${[['foto', 'Foto', 'image'], ['karya', 'Karya', 'frame'], ['tulisan', 'Tulisan', 'text']].filter(([v]) => v !== 'tulisan' || doc).map(([v, l, i]) => `<label><input type="radio" name="u-type" value="${v}" ${U.type === v ? 'checked' : ''}><span>${icon(i)}${l}</span></label>`).join('')}</div>${U.type === 'tulisan' ? '<small>Isi Word, Markdown, atau teks diubah jadi artikel yang bisa kamu edit.</small>' : ''}</div>
-    ${U.type === 'foto' && many ? `<label class="tick1"><input type="checkbox" id="u-album" ${U.album ? 'checked' : ''}>Gabungkan jadi satu album</label>` : ''}
-    ${U.type === 'tulisan' ? '' : `<label class="f">Judul<input id="u-title" value="${esc(keep.t)}" placeholder="${U.type === 'karya' ? 'Nama karyanya' : 'Boleh dikosongkan'}" autocomplete="off"></label><label class="f">Cerita di baliknya<textarea id="u-dek" placeholder="Boleh dikosongkan">${esc(keep.d)}</textarea></label>`}
-    <label class="f">Topik<input id="u-tags" value="${esc(keep.g)}" placeholder="perjalanan, kerjaan, ide" list="taglist" autocomplete="off"><small>Pisahkan dengan koma.</small></label>
-    <div class="ft"><p id="u-st" role="status" class="meta" style="flex:1"></p><button class="solid" data-act="u-go">Simpan ${ok.length > 1 ? ok.length + ' berkas' : ''}</button></div>`;
-  $$('[name=u-type]').forEach(r => r.onchange = () => { U.type = r.value; form(); }); const al = $('#u-album'); if (al) al.onchange = () => { U.album = al.checked; };
+  F0.innerHTML = `<label class="f">Nama karya<input id="u-title" value="${esc(keep.t)}" placeholder="${esc(ok[0].f.name.replace(/\.[^.]+$/, '').slice(0, 60))}" maxlength="200" autocomplete="off"></label><label class="f">Cerita di baliknya<textarea id="u-dek" placeholder="Boleh dikosongkan" maxlength="1200">${esc(keep.d)}</textarea></label>
+    <label class="f">Topik<input id="u-tags" value="${esc(keep.g)}" placeholder="poster, kumpulan puisi" list="taglist" autocomplete="off"><small>Pisahkan dengan koma.</small></label>
+    <div class="f">Siapa yang bisa lihat<div class="seg">${[['privat', 'Hanya kamu', 'lock'], ['publik', 'Siapa pun', 'globe']].map(([v, l, i]) => `<label><input type="radio" name="u-vis" value="${v}" ${keep.v === v ? 'checked' : ''}><span>${icon(i)}${l}</span></label>`).join('')}</div></div>
+    <div class="ft"><p id="u-st" role="status" class="hint"></p><button class="cta" data-act="u-go">Pajang karya<i>${icon('arrow')}</i></button></div>`;
 }
 async function send() {
   if (U.busy) return; U.busy = true; const btn = $('[data-act=u-go]'), say = t => { const e = $('#u-st'); if (e) e.textContent = t; }; btn.disabled = true;
-  const list = U.files.filter(x => !x.st), title = $('#u-title')?.value.trim() || '', dek = $('#u-dek')?.value.trim() || '', tags = [...new Set($('#u-tags').value.split(',').map(s => s.trim().slice(0, 30)).filter(Boolean))], type = U.type, album = U.album;
-  const made = [], got = []; let bad = 0, i = 0;
-  const save = async o => { const it = ed.blank(type, { id: newId(), tags, status: 'terbit', updated: Date.now(), ...o }); await put(it); made.push(it.id); };
-  for (const x of list) {
-    const n = ++i; say(`Berkas ${n} dari ${list.length}…`); const step = p => say(`Berkas ${n} dari ${list.length}, ${Math.round(p * 100)}%`);
-    try {
-      if (type === 'tulisan') { if (!isDoc(x.f)) throw { code: 'not_doc' }; await save({ ...await ed.importDoc(x.f), status: 'draft' }); }
-      else if (/\.docx$/i.test(x.f.name)) { const d = await ed.importDoc(x.f); await save({ title: title || d.title, dek, ops: d.ops }); }
-      else { x.m ??= await upload(x.f, { step }); got.push(x); }
-      if (type === 'tulisan') x.ok = true;
-    } catch (e) { bad++; x.st = why(e); }
+  const list = U.files.filter(x => !x.st), title = $('#u-title').value.trim() || list[0].f.name.replace(/\.[^.]+$/, ''), dek = $('#u-dek').value.trim(), vis = $('[name=u-vis]:checked').value, tags = [...new Set($('#u-tags').value.split(',').map(s => s.trim().slice(0, 30)).filter(Boolean))].slice(0, 12); let bad = 0;
+  for (const [i, x] of list.entries()) {
+    const step = p => say(`Berkas ${i + 1} dari ${list.length}, ${Math.round(p * 100)}%`); step(0);
+    try { x.m ??= await upload(x.f, { step }); } catch (e) { bad++; x.st = why(e); }
   }
-  try {
-    if (type === 'foto' && !(album && got.length > 1)) for (const x of got) { await save({ title: got.length > 1 ? '' : title, dek, media: [x.m] }); x.ok = true; }
-    else if (got.length) { await save({ title: title || (type === 'karya' ? got[0].m.name.replace(/\.[^.]+$/, '') : ''), dek, media: got.map(x => x.m) }); got.forEach(x => { x.ok = true; }); }
-  } catch (e) { say(why(e)); U.busy = false; btn.disabled = false; return; }
-  U.busy = false; U.files = U.files.filter(x => !x.ok && (x.st || x.m));
-  if (bad) { form(); say(''); toast(`${list.length - bad} tersimpan, ${bad} gagal`); return; }
-  $('#d-up').close(); toast(list.length > 1 ? `${list.length} berkas tersimpan` : 'Tersimpan');
-  go(made.length === 1 ? (type === 'tulisan' ? 'tulis-' : 'baca-') + made[0] : type);
+  U.busy = false; if (bad) { form(); toast(`${bad} berkas gagal diunggah. Lepas atau coba lagi.`); U.files.forEach(x => { if (x.st && x.f.size <= MAX && x.f.size) x.st = ''; }); form(); return; }
+  try { say('Menyimpan…'); const it = ed.blank('karya', { id: newId(), jenis: U.jenis, title, dek, tags, vis, status: 'terbit', first: Date.now(), updated: Date.now(), media: list.map(x => x.m) }); await put(it); $('#d-up').close(); toast('Karya sudah dipajang'); go('baca-' + it.id); }
+  catch (e) { say(''); toast(why(e)); btn.disabled = false; }
 }
 
 // ---------- galeri layar penuh ----------
 function light(from, i) {
-  const l = from === 'item' ? shots([byId(cur.id)]) : from === 'home' ? shots(done('foto')).filter(s => kind(s.m.mime) === 'foto').slice(0, 16) : shots(tagged('foto', S.owner ? live().filter(x => x.type === 'foto') : done('foto')));
-  const d = open('#d-light', `<div class="slider" data-slider="" style="position:static;background:none;min-height:0;height:100%"><div class="lt"><p class="count" id="l-n"></p><button class="icon" data-act="l-save" aria-label="Unduh">${icon('down')}</button><button class="icon" data-act="close" aria-label="Tutup">${icon('x')}</button></div>
+  const l = from === 'item' ? mediaOf(byId(cur.id)).map(m => ({ x: byId(cur.id), m })) : from === 'home' ? gallery(done()).slice(0, 14) : gal();
+  const d = open('#d-light', `<div class="slider" data-slider="" style="position:static;background:none;min-height:0;height:100%"><div class="lt"><p class="count" id="l-n"></p><button class="k" data-act="l-save" aria-label="Unduh">${icon('down')}</button><button class="k" data-act="close" aria-label="Tutup">${icon('x')}</button></div>
     <div class="track" tabindex="0" style="position:static">${l.map(({ m }, j) => `<div class="slide">${kind(m.mime) === 'video' ? `<video src="${blob(m.id)}" controls playsinline preload="none" ${m.thumb ? `poster="${blob(m.thumb)}"` : ''}></video>` : `<img src="${blob(m.id)}" alt="${esc(m.cap || '')}" ${Math.abs(j - i) > 1 ? 'loading="lazy"' : ''}>`}</div>`).join('')}</div>
-    ${l.length > 1 ? `<button class="icon side-b" style="left:14px" data-go="-" aria-label="Sebelumnya">${icon('left')}</button><button class="icon side-b" style="right:14px" data-go="+" aria-label="Berikutnya">${icon('right')}</button>` : ''}<div class="lb"><p id="l-t"></p><a class="line" id="l-a" ${from === 'item' ? 'hidden' : ''}>Lihat detail</a></div></div>`);
+    ${l.length > 1 ? `<button class="k side-b" style="left:14px" data-go="-" aria-label="Sebelumnya">${icon('left')}</button><button class="k side-b" style="right:14px" data-go="+" aria-label="Berikutnya">${icon('right')}</button>` : ''}<div class="lb"><p id="l-t"></p><a class="line" id="l-a" ${from === 'item' ? 'hidden' : ''}>Buka tulisannya</a></div></div>`);
   sliders(d); const tr = $('.track', d), s = $('.slider', d); tr.scrollTo({ left: i * tr.clientWidth, behavior: 'instant' });
   const label = () => { const n = Math.min(l.length - 1, Math.round(tr.scrollLeft / (tr.clientWidth || 1))), c = l[n]; $('#l-n').textContent = `${n + 1} dari ${l.length}`; $('#l-t').textContent = c.m.cap || titleOf(c.x); $('#l-a').href = '#baca-' + c.x.id; d.m = c.m; };
   tr.addEventListener('scroll', label, { passive: true }); label(); tr.focus({ preventScroll: true });
@@ -231,8 +321,8 @@ function search() {
   const hl = (t, q) => { const i = t.toLowerCase().indexOf(q[0]); if (i < 0) return esc(t.slice(0, 110)); const a = Math.max(0, i - 40); return (a ? '…' : '') + esc(t.slice(a, i)) + `<mark>${esc(t.slice(i, i + q[0].length))}</mark>` + esc(t.slice(i + q[0].length, i + 90)); };
   const run = () => {
     const q = inp.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    const r = pool.map(x => { const t = titleOf(x).toLowerCase(), all = [t, x.dek, (x.tags || []).join(' '), textOf(x), (x.media || []).map(m => m.name + ' ' + (m.cap || '')).join(' ')].join(' ').toLowerCase(); return { x, s: q.every(w => all.includes(w)) ? 1 + q.filter(w => t.includes(w)).length * 5 : 0 }; }).filter(o => o.s).sort((a, b) => b.s - a.s).slice(0, 30);
-    box.innerHTML = r.length ? r.map(({ x }) => `<a href="#${x.status === 'terbit' ? 'baca' : 'tulis'}-${esc(x.id)}">${pic(x, { morph: false })}<div><b>${esc(titleOf(x))}</b><p>${q.length ? hl([x.dek, textOf(x)].filter(Boolean).join(' ') || (x.tags || []).join(', ') || NAMES[x.type], q) : `${NAMES[x.type]}, ${day(x.date)}`}</p></div></a>`).join('') : `<p class="none" style="padding:18px 0">${pool.length ? 'Tidak ketemu. Coba kata lain.' : 'Belum ada yang bisa dicari.'}</p>`;
+    const r = pool.map(x => { const t = titleOf(x).toLowerCase(), all = [t, x.dek, (x.tags || []).join(' '), textOf(x), info(x).n, (x.media || []).map(m => m.name + ' ' + (m.cap || '')).join(' ')].join(' ').toLowerCase(); return { x, s: q.every(w => all.includes(w)) ? 1 + q.filter(w => t.includes(w)).length * 5 : 0 }; }).filter(o => o.s).sort((a, b) => b.s - a.s).slice(0, 30);
+    box.innerHTML = r.length ? r.map(({ x }) => `<a href="#${x.status === 'terbit' ? 'baca' : 'tulis'}-${esc(x.id)}">${pic(x, { morph: false, tiny: true })}<div><b>${esc(titleOf(x))}</b><p>${q.length ? hl([x.dek, textOf(x)].filter(Boolean).join(' ') || (x.tags || []).join(', ') || info(x).n, q) : `${info(x).n}, ${day(x.date)}`}</p></div></a>`).join('') : `<p class="none" style="padding:18px 0">${pool.length ? 'Tidak ketemu. Coba kata lain.' : 'Belum ada yang bisa dicari.'}</p>`;
   };
   inp.oninput = run; run(); inp.focus();
   inp.onkeydown = e => { if (e.key === 'Enter') $('a', box)?.click(); };
@@ -241,9 +331,14 @@ function search() {
 
 // ---------- kelola & cadangan ----------
 function manage() {
-  const u = S.use;
-  open('#d-site', `${hd('Kelola situs')}<form class="bd" id="site-f"><label class="f">Nama situs<input id="p-nama" value="${esc(site('nama'))}" maxlength="40"></label><label class="f">Judul besar di beranda<input id="p-judul" value="${esc(site('judul'))}" maxlength="90"></label><label class="f">Kalimat di bawahnya<textarea id="p-dek" maxlength="240">${esc(site('dek'))}</textarea></label>${u ? `<div class="f">Penyimpanan berkas<div class="meter"><i style="width:${Math.min(100, u.bytes / u.maxBytes * 100)}%"></i></div><small>Sekitar ${u.bytes ? size(u.bytes) : '0 KB'} terpakai dari 1 GB, ${u.files} berkas.</small></div><div class="f">Kuota simpan 30 hari terakhir<div class="meter"><i style="width:${Math.min(100, u.ops / u.maxOps * 100)}%"></i></div><small>${u.ops.toLocaleString('id-ID')} dari ${u.maxOps.toLocaleString('id-ID')} kali. Pengiriman ditahan sebelum mentok, supaya akses ke penyimpanan tidak dikunci Vercel.</small></div>` : ''}<div class="ft"><button type="button" class="line" data-act="newpass">Ganti kata sandi</button><button class="solid">Simpan</button></div></form>`);
-  $('#site-f').onsubmit = async e => { e.preventDefault(); const v = { nama: $('#p-nama').value.trim(), judul: $('#p-judul').value.trim(), dek: $('#p-dek').value.trim() }; $('#d-site').close(); try { await putSite(v); toast('Situs diperbarui'); } catch (x) { toast(why(x)); } };
+  const u = S.use; let foto = S.site.foto || null;
+  open('#d-site', `${hd('Pengaturan')}<form class="bd" id="site-f"><h3>Profil penulis</h3><div class="prof"><label class="pick" title="Ganti foto"><span id="p-ava"></span><input type="file" id="p-foto" accept="image/*" aria-label="Foto profil"></label><div><label class="f">Nama penulis<input id="p-penulis" value="${esc(S.site.penulis || '')}" maxlength="40" placeholder="Nama atau nama pena" autocomplete="off"></label><label class="f">Sebutan<input id="p-peran" value="${esc(site('peran'))}" maxlength="40" autocomplete="off"></label></div></div>
+    <h3>Halaman depan untuk pengunjung</h3><label class="f">Nama situs<input id="p-nama" value="${esc(site('nama'))}" maxlength="40"></label><label class="f">Judul besar<input id="p-judul" value="${esc(site('judul'))}" maxlength="90"></label><label class="f">Tentang kamu<textarea id="p-dek" maxlength="240">${esc(site('dek'))}</textarea></label>
+    <div class="ft"><button class="cta">Simpan<i>${icon('check')}</i></button></div>${u ? `<h3>Penyimpanan</h3><div class="f">Berkas<div class="meter"><i style="width:${Math.min(100, u.bytes / u.maxBytes * 100)}%"></i></div><small>Sekitar ${u.bytes ? size(u.bytes) : '0 KB'} terpakai dari 1 GB, ${u.files} berkas.</small></div><div class="f">Kuota simpan 30 hari terakhir<div class="meter"><i style="width:${Math.min(100, u.ops / u.maxOps * 100)}%"></i></div><small>${nf(u.ops)} dari ${nf(u.maxOps)} kali. Pengiriman ditahan sebelum mentok, supaya akses ke penyimpanan tidak dikunci Vercel.</small></div>` : ''}
+    <h3>Akun</h3><div class="ft start"><button type="button" class="line" data-act="backup">${icon('zip')}Unduh cadangan</button><button type="button" class="line" data-act="newpass">${icon('lock')}Ganti kata sandi</button><button type="button" class="line" data-act="out">${icon('out')}Keluar</button></div></form>`);
+  const face = () => { $('#p-ava').innerHTML = foto ? `<img class="face big" src="${blob(foto.thumb || foto.id)}" alt="">` : `<span class="face big">${icon('image')}</span>`; }; face();
+  $('#p-foto').onchange = async e => { const f = e.target.files[0]; if (!f) return; toast('Mengunggah foto profil…'); try { foto = await upload(f, { strict: true }); face(); toast('Foto siap. Tekan Simpan.'); } catch (x) { toast(why(x)); } };
+  $('#site-f').onsubmit = async e => { e.preventDefault(); const g = k => $('#p-' + k).value.trim(), v = { nama: g('nama'), judul: g('judul'), dek: g('dek'), penulis: g('penulis'), peran: g('peran'), ...(foto ? { foto } : {}) }; $('#d-site').close(); try { await putSite(v); toast('Profil diperbarui'); } catch (x) { toast(why(x)); } };
 }
 let packing = false;
 async function backup() {
@@ -293,15 +388,17 @@ const change = async (id, f, msg) => { const x = byId(id); if (!x) return; try {
 
 // ---------- aksi ----------
 const A = {
-  login: gate, newpass: changePass, share: b => share(b.dataset.id), out: async () => { if (await ask({ title: 'Keluar?', text: 'Kamu perlu kata sandi buat masuk lagi di perangkat ini.', ok: 'Keluar' })) try { await logout(); go('beranda'); toast('Kamu sudah keluar'); } catch (x) { toast(why(x)); } },
-  write: () => write(), idea: b => write({ title: idea(+b.dataset.n) }), search, site: manage, backup,
-  upload: () => composer(),
-  add: () => open('#d-add', `${hd('Tambah')}<div class="bd">${[['write', 'pen', 'Tulis artikel', 'Mulai dari halaman kosong'], ['upload', 'image', 'Unggah foto atau karya', 'Foto, video, PDF, desain, dokumen'], ['upload', 'file', 'Ubah dokumen jadi tulisan', 'Dari Word, Markdown, atau teks']].map(([a, i, t, p]) => `<button class="opt" data-act="${a}">${icon(i)}<span><b>${t}</b><small>${p}</small></span></button>`).join('')}</div>`),
+  login: () => { $('#d-menu').close(); gate(); }, newpass: changePass, share: b => share(b.dataset.id), out: async () => { $('#d-menu').close(); $('#d-site').close(); if (await ask({ title: 'Keluar?', text: 'Kamu perlu kata sandi buat masuk lagi di perangkat ini.', ok: 'Keluar' })) try { await logout(); go('beranda'); toast('Kamu sudah keluar'); } catch (x) { toast(why(x)); } },
+  write: b => write({ jenis: b.dataset.j || 'jurnal' }), idea: b => write({ title: idea(+b.dataset.n + 1) }), search: () => { $('#d-menu').close(); search(); }, site: () => { $('#d-menu').close(); manage(); }, backup, menu, theme: b => { theme(); if (b.closest('#d-menu')) $('#d-menu').close(); },
+  upload: b => composer([], b.dataset.j || ''), add: picker,
+  ideafill: () => { const n = $('#q-text'); C.idea = (C.idea ?? -1) + 1; n.value = idea(C.idea) + '\n'; n.dispatchEvent(new Event('input')); n.focus(); },
+  'q-del': b => { const [x] = C.files.splice(+b.dataset.i, 1); URL.revokeObjectURL(x.url); qmedia(); },
   hold: b => { const s = b.closest('.slider'), p = s.classList.toggle('paused'); b.innerHTML = icon(p ? 'play' : 'pause'); b.setAttribute('aria-label', p ? 'Putar slider' : 'Jeda slider'); },
   light: b => light(b.dataset.from, +b.dataset.i), 'l-save': () => { const m = $('#d-light').m; saveFile(m.id, m.name.replace(/\.[^.]+$/, '') + '.' + ({ 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' }[m.mime] || m.name.split('.').pop())); },
   back: goBack,
-  tag: b => { const t = b.dataset.tag, n = k => done(k).filter(x => x.tags?.includes(t)).length, k = ['tulisan', 'karya', 'foto'].sort((a, c) => n(c) - n(a))[0]; F[k].tag = t; if (k === 'tulisan') F[k].show = 'semua'; return k; },
-  ftag: b => { F[cur.p].tag = b.dataset.t; paint(cur); }, fshow: b => { F.tulisan.show = b.dataset.t; paint(cur); },
+  tag: b => { const t = b.dataset.tag, n = k => done(k).filter(x => x.tags?.includes(t)).length, k = n('karya') > n('tulisan') ? 'karya' : 'tulisan'; F[k].tag = t; F[k].jenis = ''; F.tulisan.show = 'semua'; return k; },
+  fjenis: b => { F.tulisan.jenis = b.dataset.t; paint(cur); }, fshow: b => { F.tulisan.show = b.dataset.t; paint(cur); }, gshow: b => { F.galeri.show = b.dataset.t; paint(cur); }, kjenis: b => { F.karya.jenis = F.karya.jenis === b.dataset.t ? '' : b.dataset.t; paint(cur); },
+  gojenis: b => { F.tulisan.jenis = b.dataset.t; F.tulisan.show = 'semua'; go('tulisan'); },
   fav: b => change(b.dataset.id, x => ({ fav: !x.fav }), byId(b.dataset.id).fav ? 'Dilepas dari favorit' : 'Masuk favorit, tampil di slider beranda'),
   vis: async b => { const x = byId(b.dataset.id), pub = x.vis === 'publik'; if (await ask({ title: pub ? 'Jadikan privat?' : 'Jadikan publik?', text: pub ? 'Cuma kamu yang bisa melihat ini.' : 'Siapa pun yang membuka situs ini bisa membacanya. Item lain tetap privat.', ok: pub ? 'Jadikan privat' : 'Jadikan publik' })) change(x.id, () => ({ vis: pub ? 'privat' : 'publik' }), pub ? 'Sekarang privat' : 'Sekarang publik'); },
   trash: async b => { const id = b.dataset.id; if (await change(id, () => ({ trash: Date.now() }))) { goBack(); toast('Dibuang ke sampah', 'Urungkan', () => change(id, () => ({ trash: 0 }), 'Dikembalikan')); } },
@@ -313,36 +410,41 @@ const A = {
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || !A[b.dataset.act]) return;
-  if (b.closest('#d-add')) $('#d-add').close();
   const r = A[b.dataset.act](b); if (b.dataset.act === 'tag') { e.preventDefault(); cur.h === r ? paint(cur) : go(r); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'f-sort') { F.tulisan.sort = e.target.value; e.target.blur(); paint(cur); } });
+document.addEventListener('change', e => { const t = e.target; if (t.id === 'f-sort') { F.tulisan.sort = t.value; t.blur(); paint(cur); } if (t.id === 'f-tag') { F[t.dataset.k].tag = t.value; t.blur(); paint(cur); } if (t.id === 'a-doc') { const f = [...t.files]; t.value = ''; docs(f); } });
 document.addEventListener('submit', async e => {
-  if (e.target.id !== 'quick') return; e.preventDefault(); const n = $('#q-text'), t = n.value.trim(); if (!t) return n.focus();
-  const [first, ...rest] = t.split('\n'), long = first.length > 90, title = long ? first.slice(0, 80).replace(/\s+\S*$/, '') + '…' : first, body = (long ? t : rest.join('\n')).trim();
-  const keep = v => { try { v ? localStorage.setItem('rk:cepat', v) : localStorage.removeItem('rk:cepat'); } catch { /* abaikan */ } };
-  n.value = ''; keep(''); n.blur();
-  try { const it = ed.blank('tulisan', { id: newId(), title, ops: body ? [{ insert: body + '\n' }] : [], updated: Date.now() }); await put(it); toast('Catatan tersimpan', 'Buka', () => go('tulis-' + it.id)); } catch (x) { keep(t); const m = $('#q-text'); if (m && !m.value) m.value = t; toast(why(x)); }
+  if (e.target.id !== 'quick') return; e.preventDefault(); const n = $('#q-text'), t = n.value.trim(), more = e.submitter?.value !== 'draft', files = C.files.map(x => x.f), b = $('#q-save');
+  if (!more && !t && !files.length) return n.focus();
+  const { title, body } = split(t), keep = v => { try { v ? localStorage.setItem('rk:cepat', v) : localStorage.removeItem('rk:cepat'); } catch { /* abaikan */ } }, ops = body ? [{ insert: body + '\n' }] : [], clear = () => { C.files.forEach(x => URL.revokeObjectURL(x.url)); C.files = []; keep(''); };
+  if (more) { clear(); return write({ jenis: C.jenis, title, ops, ...(t ? { updated: Date.now() } : {}) }, files); }
+  if (b.disabled) return; b.disabled = true;
+  try {
+    const say = s => { const p = $('#q-st'); if (p) p.textContent = s; }, em = files.length ? await ed.embeds(files, (i, p) => say(`Mengirim ${i + 1} dari ${files.length}, ${Math.round(p * 100)}%`)) : [];
+    n.value = ''; clear(); n.blur(); const it = ed.blank('tulisan', { id: newId(), jenis: C.jenis, title, ops: [...ops, ...em], updated: Date.now() });
+    try { await put(it); toast('Draft tersimpan', 'Buka', () => go('tulis-' + it.id)); } catch (x) { keep(t); const m = $('#q-text'); if (m && !m.value) m.value = t; throw x; }
+  } catch (x) { toast(why(x)); } finally { b.disabled = false; qmedia(); }
 });
 document.addEventListener('keydown', e => {
   const typing = e.target.matches('input,textarea,select,[contenteditable=true]') || e.target.isContentEditable;
   if (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !typing) || (e.key === '/' && !typing)) { e.preventDefault(); if (S.phase === 'ready' && !$('dialog[open]')) search(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && ed.editing()) { e.preventDefault(); ed.flush(); }
+  if (e.key === 'Escape' && document.body.classList.contains('fokus') && !$('dialog[open]')) $('[data-act=ed-fokus]').click();
 });
 // Tarik berkas ke mana saja.
 let depth = 0; const hasFiles = e => [...(e.dataTransfer?.types || [])].includes('Files'), can = () => S.owner && S.phase === 'ready';
-document.addEventListener('dragenter', e => { if (hasFiles(e) && can() && !e.target.closest?.('.ql-editor')) { depth++; if (!$('dialog[open]')) $('#drop').classList.add('on'); } });
+document.addEventListener('dragenter', e => { if (hasFiles(e) && can()) { depth++; if (!$('dialog[open]')) { $('#drop p').textContent = ed.editing() ? 'Lepas, langsung masuk ke tulisan' : cur.p === 'karya' ? 'Lepas untuk mengunggah karya' : 'Lepas foto atau video untuk mulai menulis'; $('#drop').classList.add('on'); } } });
 document.addEventListener('dragleave', e => { if (hasFiles(e) && --depth <= 0) { depth = 0; $('#drop').classList.remove('on'); } });
 document.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
-document.addEventListener('drop', e => { if (!hasFiles(e)) return; depth = 0; $('#drop').classList.remove('on'); if (e.defaultPrevented || e.target.closest?.('.ql-editor')) return; e.preventDefault(); if (!can() || U.busy) return; const f = [...e.dataTransfer.files]; if ($('#d-up').open) add(f); else if (!ed.editing()) composer(f); });
-document.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length && can() && !ed.editing() && !e.target.matches('input,textarea') && !U.busy) { e.preventDefault(); $('#d-up').open ? add(f) : composer(f); } });
+document.addEventListener('drop', e => { if (!hasFiles(e)) return; depth = 0; $('#drop').classList.remove('on'); if (e.defaultPrevented || e.target.closest?.('.ql-editor')) return; e.preventDefault(); if (!can() || U.busy) return; const f = [...e.dataTransfer.files]; if ($('#d-up').open) add(f); else if (!ed.editing()) sortOut(f); });
+document.addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])]; if (f.length && can() && !ed.editing() && (!e.target.matches('input,textarea') || e.target.id === 'q-text') && !U.busy) { e.preventDefault(); $('#d-up').open ? add(f) : sortOut(f); } });
 // Gambar yang gagal dimuat diganti gambar otomatis.
-document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.dataset.seed && i.closest('.pic')) { const t = document.createElement('template'); t.innerHTML = cover(i.dataset.seed); i.replaceWith(t.content); } }, true);
+document.addEventListener('error', e => { const i = e.target; if (i.tagName === 'IMG' && i.dataset.seed && i.closest('.pic,.rd,.slide,.hits')) { const t = document.createElement('template'); t.innerHTML = cover(i.dataset.seed); i.replaceWith(t.content); } }, true);
 
-$('#b-search').innerHTML = icon('search'); $$('#tabs [data-i]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.i)));
+$$('#side [data-i], #tabs [data-i], #top [data-i]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.i))); $$('.mark').forEach(e => { e.innerHTML = icon('feather'); }); tint();
 document.body.append(Object.assign(document.createElement('datalist'), { id: 'taglist' }));
 onChange(() => { $('#taglist').innerHTML = [...new Set(S.items.flatMap(x => x.tags || []))].map(t => `<option value="${esc(t)}">`).join(''); refresh(); });
-addEventListener('hashchange', route); void face;
+addEventListener('hashchange', route);
 // Link pertama kali (#siap-KODE) mengisi kode pemilik, lalu kodenya dibuang dari alamat.
 const seed = /^#siap-([\w-]{12,60})$/.exec(location.hash); if (seed) { code = seed[1]; S.first = true; history.replaceState(null, '', location.pathname); }
 route(); start();
