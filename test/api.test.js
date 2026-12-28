@@ -118,3 +118,9 @@ test('sandi baru langsung berlaku di server lain', async () => {
   await a.post('password', { old: PW, next: 'sandi baru sekali' }); assert.equal((await b.get('/api/data', a.jar)).j.owner, true); t += 2000;
   await a.post('password', { old: 'sandi baru sekali', next: 'sandi ketiga nih' }); assert.equal((await b.post('login', { password: 'sandi ketiga nih' })).s, 200);
 });
+test('lupa sandi: auth.json dihapus, server yang masih hangat langsung menawarkan sandi baru', async () => {
+  let t = 1e12; const now = () => t, c = await ready(undefined, { now }), old = c.jar; await c.post('item', { item: item('tetap001') }); c.store.m.delete('auth.json'); c.jar = ''; t += 5000;
+  assert.equal((await c.get('/api/data?r=data&siap=1')).j.setup, true); assert.equal((await c.get('/api/data', old)).j.owner, false);
+  assert.equal((await c.post('setup', { code: CODE, password: 'sandi pengganti' })).s, 200); assert.equal((await c.get('/api/data')).j.items.length, 1); assert.equal((await c.get('/api/data', old)).j.owner, false);
+  c.store.m.delete('auth.json'); t += 5000; assert.equal((await c.post('login', { password: 'coba coba saja' })).j.code, 'no_owner');
+});

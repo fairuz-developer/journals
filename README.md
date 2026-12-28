@@ -31,7 +31,7 @@ Tulisan disimpan di `db.json`, berkas di `f/`, dan salinan harian di `cadangan/`
 
 ## Lupa kata sandi
 
-Di Vercel, buka **Storage**, pilih store-nya, dan hapus berkas `auth.json`. Setelah itu buka situsnya lagi dan buat kata sandi baru pakai `SETUP_CODE`. Tulisan dan berkas tidak ikut terhapus.
+Di Vercel, buka **Storage**, pilih store-nya, dan hapus berkas `auth.json`. Setelah itu buka `https://alamat-situs/#siap-KODE` (ganti `KODE` dengan isi `SETUP_CODE`) dan buat kata sandi baru. Tulisan dan berkas tidak ikut terhapus.
 
 ## Batas paket gratis
 

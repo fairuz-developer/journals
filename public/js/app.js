@@ -276,7 +276,7 @@ function gate() {
     if (first && pw !== $('#in-pw2').value) return bad('Dua kata sandinya belum sama.');
     b.disabled = true;
     try { await (first ? setup($('#in-code').value, pw) : login(pw)); code = ''; d.close(); toast(S.owner ? 'Kamu sudah masuk' : 'Belum berhasil masuk. Coba lagi.'); if (S.owner) ed.rescue(); if (ed.editing()) ed.flush(); }
-    catch (x) { if (x.code === 'already') { await sync(true); d.close(); gate(); $('#in-err').textContent = why(x); } else { bad(x.code === 'server' ? 'Servernya belum menjawab. Coba lagi.' : why(x)); $('#in-pw').select(); } } finally { b.disabled = false; }
+    catch (x) { if (['already', 'no_owner'].includes(x.code)) { await sync(true); d.close(); gate(); $('#in-err').textContent = why(x); } else { bad(x.code === 'server' ? 'Servernya belum menjawab. Coba lagi.' : why(x)); $('#in-pw').select(); } } finally { b.disabled = false; }
   };
 }
 function changePass() {
@@ -344,5 +344,5 @@ document.body.append(Object.assign(document.createElement('datalist'), { id: 'ta
 onChange(() => { $('#taglist').innerHTML = [...new Set(S.items.flatMap(x => x.tags || []))].map(t => `<option value="${esc(t)}">`).join(''); refresh(); });
 addEventListener('hashchange', route); void face;
 // Link pertama kali (#siap-KODE) mengisi kode pemilik, lalu kodenya dibuang dari alamat.
-const seed = /^#siap-([\w-]{12,60})$/.exec(location.hash); if (seed) { code = seed[1]; history.replaceState(null, '', location.pathname); }
+const seed = /^#siap-([\w-]{12,60})$/.exec(location.hash); if (seed) { code = seed[1]; S.first = true; history.replaceState(null, '', location.pathname); }
 route(); start();

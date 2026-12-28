@@ -1,5 +1,5 @@
 // Data: tulisan, foto, dan karya. Semuanya lewat /api milik situs ini.
-export const S = { phase: 'load', late: false, owner: false, setup: false, items: [], site: {}, use: null, hold: null, dictation: voice(), onFork: () => {}, onLogin: () => {} };
+export const S = { phase: 'load', late: false, owner: false, setup: false, first: false, items: [], site: {}, use: null, hold: null, dictation: voice(), onFork: () => {}, onLogin: () => {} };
 const subs = new Set();
 export const onChange = f => subs.add(f);
 const emit = () => subs.forEach(f => f());
@@ -26,7 +26,7 @@ export function sync(force) {
   if (!force && Date.now() - last < 60000) return Promise.resolve();
   const t0 = Date.now();
   return going = (async () => {
-    try { const id = /^#baca-([\w-]+)$/.exec(location.hash)?.[1]; take(await api('data' + (id ? '?id=' + id : '')), t0); last = Date.now(); S.phase = 'ready'; S.late = false; }
+    try { const id = /^#baca-([\w-]+)$/.exec(location.hash)?.[1]; take(await api('data' + (S.first ? '?siap=1' : id ? '?id=' + id : '')), t0); last = Date.now(); S.phase = 'ready'; S.late = false; }
     catch { if (S.phase !== 'ready') { S.late = true; setTimeout(() => sync(true), 5000); } }
     finally { going = null; emit(); }
   })();
@@ -148,6 +148,7 @@ export const why = e => ({
   login: 'Sesi kamu habis. Masuk lagi untuk menyimpan.',
   offline: 'Tidak ada koneksi. Cek internet, lalu coba lagi.',
   wrong_password: 'Kata sandinya salah.', wrong_code: 'Kode pemiliknya salah.', weak: 'Kata sandi minimal 10 karakter.',
+  no_owner: 'Belum ada kata sandi. Buat dulu di sini.',
   slow_down: 'Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.', already: 'Kata sandi sudah pernah dibuat. Pakai menu Masuk.', no_code: 'SETUP_CODE belum diisi di pengaturan Vercel.',
 }[e?.code] || 'Belum berhasil tersimpan. Cek koneksi, lalu coba lagi.');
 
