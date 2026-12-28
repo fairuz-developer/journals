@@ -60,4 +60,4 @@ npm test
 
 ## Pustaka pihak ketiga
 
-Quill, Mammoth, JSZip, dan pdf.js ada di `public/vendor/`, lisensinya di `public/vendor/LICENSES.txt`. Gambar 3D di `public/img/` dibuat khusus untuk situs ini. Font: Inter dan STIX Two Text dari Google Fonts.
+Quill, Mammoth, JSZip, dan pdf.js ada di `public/vendor/`, lisensinya di `public/vendor/LICENSES.txt`. Gambar 3D di `public/img/` dibuat khusus untuk situs ini. Logo fitur ada di `public/js/logo.js`, gerakannya di `public/gerak.css` dan `public/js/gerak.js`. Semua gerakan berhenti kalau perangkat diatur untuk mengurangi gerakan. Font: Inter dan STIX Two Text dari Google Fonts.

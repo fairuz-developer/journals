@@ -51,7 +51,7 @@ const P = {
   zip: 'M12 3v11M8 10l4 4 4-4M4 16v4h16v-4',
   out: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
 };
-export const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+export const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="${P[n]}"/></svg>`;
 
 // Dua belas gambar 3D hitam putih, dipilih tetap berdasarkan id tulisannya.
 const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };

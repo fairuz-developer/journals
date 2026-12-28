@@ -12,11 +12,11 @@ export const BENTUK = {
   catatan: { n: 'Catatan', i: 'note', d: 'Kepikiran sesuatu? Simpan dulu.', t: 'Judul (boleh dikosongkan)', ph: 'Catat di sini.' },
 };
 export const KARYA = {
-  desain: { n: 'Desain', i: 'frame', g: 'desain', d: 'Poster, logo, ilustrasi, atau tampilan aplikasi.', f: 'PNG, JPG, SVG', a: 'image/*,.pdf,.psd,.ai,.fig' },
-  naskah: { n: 'Naskah PDF', i: 'file', g: 'naskah', d: 'Buku puisi, kumpulan cerpen, atau makalah yang sudah jadi. Bisa dibaca langsung di sini.', f: 'PDF, Word', a: '.pdf,.docx,.doc,.epub,.odt' },
-  video: { n: 'Video', i: 'play', g: 'putar', d: 'Film pendek, dokumentasi, atau musikalisasi puisi.', f: 'MP4, MOV, WebM', a: 'video/*' },
-  audio: { n: 'Audio', i: 'mic', g: 'suara', d: 'Pembacaan puisi, lagu, atau siniar.', f: 'MP3, M4A, WAV', a: 'audio/*' },
-  lainnya: { n: 'Lainnya', i: 'box', g: 'kotak', d: 'Slide, tabel, kode, atau berkas ZIP.', f: 'PPTX, XLSX, ZIP', a: '' },
+  desain: { n: 'Desain', i: 'frame', d: 'Poster, logo, ilustrasi, atau tampilan aplikasi.', f: 'PNG, JPG, SVG', a: 'image/*,.pdf,.psd,.ai,.fig' },
+  naskah: { n: 'Naskah PDF', i: 'file', d: 'Buku puisi, kumpulan cerpen, atau makalah yang sudah jadi. Bisa dibaca langsung di sini.', f: 'PDF, Word', a: '.pdf,.docx,.doc,.epub,.odt' },
+  video: { n: 'Video', i: 'play', d: 'Film pendek, dokumentasi, atau musikalisasi puisi.', f: 'MP4, MOV, WebM', a: 'video/*' },
+  audio: { n: 'Audio', i: 'mic', d: 'Pembacaan puisi, lagu, atau siniar.', f: 'MP3, M4A, WAV', a: 'audio/*' },
+  lainnya: { n: 'Lainnya', i: 'box', d: 'Slide, tabel, kode, atau berkas ZIP.', f: 'PPTX, XLSX, ZIP', a: '' },
 };
 export const POEM = new Set(['puisi', 'sajak']);
 const MANU = ['pdf', 'doc', 'docx', 'epub', 'odt', 'rtf'];

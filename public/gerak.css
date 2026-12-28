@@ -1,0 +1,180 @@
+/* Logo fitur dan semua gerakan situs. Kalau perangkat minta gerak dikurangi, semuanya diam dalam bentuk utuh. */
+
+/* ---------- logo ---------- */
+.logo{--s:92px;position:relative;width:var(--s);height:var(--s);border-radius:30%;background:var(--black);color:var(--on-black);display:grid;place-items:center;flex:none;transform:perspective(560px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .35s var(--ease)}
+.logo::after{content:"";position:absolute;inset:0;border-radius:inherit;border:1.5px solid var(--black);opacity:0;pointer-events:none}
+.logo.xl{--s:clamp(96px,14cqw,150px)}
+.logo svg{width:58%;height:58%;overflow:visible;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.logo svg *{transform-box:fill-box;transform-origin:center}
+.logo .f{fill:currentColor}.logo .b{fill:var(--black)}.logo .faint{opacity:.28}
+.logo .dr{stroke-dasharray:1 2}
+.logo .run{stroke-dashoffset:.55}.logo .knob{transform:translateX(15px)}
+.logo .eq{stroke-width:3}
+.logo .i1{transform:translate(-1px,-13px)}.logo .i2{transform:translate(0,-20px) rotate(20deg)}.logo .i3{transform:translate(1px,-12px)}
+.logo .flash{fill:currentColor;stroke:none;opacity:0}
+.logo .t2{transform:translate(20px,0)}.logo .t3{transform:translate(20px,20px)}.logo .t4{transform:translate(0,20px)}
+.logo .gem{transform:rotate(45deg)}
+.logo .ball{opacity:0}
+.logo svg .lid{transform-origin:100% 100%}.logo svg .fl{transform-origin:100% 100%}.logo svg .fr{transform-origin:0 100%}
+
+@media(prefers-reduced-motion:no-preference){
+  .logo svg *{animation-play-state:paused;animation-timing-function:var(--ease);animation-iteration-count:infinite}
+  .logo.on svg *{animation-play-state:running}
+  .logo::after{animation:ring 5.6s var(--ease) calc(1.2s + var(--d,0s)) infinite paused}.logo.on::after{animation-play-state:running}
+  :is(.cats,.guide)>:nth-child(2){--d:.35s}:is(.cats,.guide)>:nth-child(3){--d:.7s}:is(.cats,.guide)>:nth-child(4){--d:1.05s}:is(.cats,.guide)>:nth-child(5){--d:1.4s}:is(.cats,.guide)>:nth-child(6){--d:1.75s}
+
+  .logo svg .dr{animation:lg-draw 6s linear var(--d,0s) infinite}
+  .logo svg .l2{animation-delay:calc(var(--d,0s) + .28s)}.logo svg .l3{animation-delay:calc(var(--d,0s) + .56s)}.logo svg .l4{animation-delay:calc(var(--d,0s) + .84s)}
+  .logo svg .rock{animation:lg-rock 6s ease-in-out var(--d,0s) infinite}
+  .logo svg .slip{animation:lg-slip 6s var(--ease) var(--d,0s) infinite}
+  .logo svg .beat{animation:lg-beat 2.4s ease-in-out var(--d,0s) infinite}
+  .logo svg .run{animation:lg-run 5s linear infinite}.logo svg .knob{animation:lg-knob 5s linear infinite}
+  .logo svg .eq{animation:lg-eq 1.7s ease-in-out infinite}.logo svg .e1{animation-delay:-.5s;animation-duration:1.5s}.logo svg .e2{animation-delay:-1.1s}.logo svg .e3{animation-delay:-.2s;animation-duration:1.4s}.logo svg .e4{animation-delay:-.8s;animation-duration:1.9s}.logo svg .e5{animation-delay:-1.3s;animation-duration:1.6s}.logo svg .e6{animation-delay:-.4s}
+  .logo svg .it{animation:lg-toss 4.6s ease-in-out var(--d,0s) infinite}.logo svg .i2{animation-delay:calc(var(--d,0s) + .22s)}.logo svg .i3{animation-delay:calc(var(--d,0s) + .44s)}
+  .logo svg .fl{animation:lg-fl 4.6s ease-in-out var(--d,0s) infinite}.logo svg .fr{animation:lg-fr 4.6s ease-in-out var(--d,0s) infinite}
+  .logo svg .ink{animation:lg-ink 5s linear var(--d,0s) infinite}.logo svg .pen{animation:lg-pen 5s linear var(--d,0s) infinite}
+  .logo svg .sun{animation:lg-sun 6s var(--ease) var(--d,0s) infinite}.logo svg .flash{animation:lg-flash 6s linear var(--d,0s) infinite}
+  .logo svg .t{animation:lg-tile 8s var(--ease) infinite}.logo svg .t2{animation-delay:-2s}.logo svg .t3{animation-delay:-4s}.logo svg .t4{animation-delay:-6s}
+  .logo svg .crop{animation:lg-crop 4.8s ease-in-out var(--d,0s) infinite}.logo svg .gem{animation:lg-gem 4.8s cubic-bezier(.6,0,.2,1) var(--d,0s) infinite}
+  .logo svg .lift{animation:lg-lift 5s ease-in-out var(--d,0s) infinite}.logo svg .bump{animation:lg-bump 5s ease-in-out var(--d,0s) infinite}
+  .logo svg .roam{animation:lg-roam 6s ease-in-out var(--d,0s) infinite}
+  .logo svg .cur{animation:lg-blink 1.1s steps(1) infinite}
+  .logo svg .lid{animation:lg-lid 4.8s var(--ease) var(--d,0s) infinite}.logo svg .ball{animation:lg-ball 4.8s cubic-bezier(.5,0,.8,.6) var(--d,0s) infinite}
+  .logo svg .rise{animation:lg-rise 2.6s var(--ease) infinite}
+}
+@keyframes ring{0%{opacity:.4;transform:none}26%,100%{opacity:0;transform:scale(1.42)}}
+@keyframes lg-draw{0%,52%{stroke-dashoffset:0;opacity:1}59%{stroke-dashoffset:0;opacity:0}59.1%{stroke-dashoffset:1.05;opacity:0}60%{stroke-dashoffset:1.05;opacity:1}82%,100%{stroke-dashoffset:0;opacity:1}}
+@keyframes lg-rock{0%,100%{transform:none}28%{transform:rotate(13deg)}68%{transform:rotate(-13deg)}}
+@keyframes lg-slip{0%,55%,100%{transform:none}72%,84%{transform:translate(-4px,2px)}}
+@keyframes lg-beat{0%,100%{transform:none}50%{transform:scale(1.22)}}
+@keyframes lg-run{0%{stroke-dashoffset:1.02}90%,100%{stroke-dashoffset:0}}
+@keyframes lg-knob{0%{transform:none}90%,100%{transform:translateX(34px)}}
+@keyframes lg-eq{0%,100%{transform:none}25%{transform:scaleY(.38)}50%{transform:scaleY(1.12)}75%{transform:scaleY(.6)}}
+@keyframes lg-toss{0%,14%,100%{transform:translateY(4px)}40%{transform:translateY(-21px) rotate(70deg)}58%{transform:translateY(-17px) rotate(130deg)}80%{transform:translateY(4px) rotate(180deg)}}
+@keyframes lg-fl{0%,10%,88%,100%{transform:rotate(28deg)}24%,72%{transform:none}}
+@keyframes lg-fr{0%,10%,88%,100%{transform:rotate(-28deg)}24%,72%{transform:none}}
+@keyframes lg-ink{0%{stroke-dashoffset:1.03}72%,88%{stroke-dashoffset:0;opacity:1}97%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes lg-pen{0%{transform:translate(-6px,2px)}9%{transform:translate(-3px,-.4px)}18%{transform:translate(.4px,2.200px)}27%{transform:translate(3px,-.2px)}36%{transform:translate(7px,2.200px)}45%{transform:translate(10px,-.3px)}54%{transform:translate(13.500px,2.200px)}63%{transform:translate(17px,.4px)}72%{transform:translate(21px,2.400px)}84%{transform:translate(10px,-5px)}100%{transform:translate(-6px,2px)}}
+@keyframes lg-sun{0%,54%,100%{transform:none;opacity:1}60%{transform:none;opacity:0}61%{transform:translate(-9px,13px);opacity:0}86%{transform:none;opacity:1}}
+@keyframes lg-flash{0%,41%{opacity:0}43%{opacity:.85}54%,100%{opacity:0}}
+@keyframes lg-tile{0%,16%{transform:none}25%,41%{transform:translate(20px,0)}50%,66%{transform:translate(20px,20px)}75%,91%{transform:translate(0,20px)}100%{transform:none}}
+@keyframes lg-crop{0%,100%{transform:none}45%{transform:scale(.88)}}
+@keyframes lg-gem{0%,18%{transform:rotate(45deg)}48%,64%{transform:rotate(135deg) scale(.86)}96%,100%{transform:rotate(225deg)}}
+@keyframes lg-lift{0%,24%{transform:none}38%,66%{transform:translateY(-6px)}76%{transform:translateY(1px)}82%,100%{transform:none}}
+@keyframes lg-bump{0%,73%{transform:none}77%{transform:translateY(1.800px)}85%,100%{transform:none}}
+@keyframes lg-roam{0%,100%{transform:none}25%{transform:translate(4px,-3px) rotate(-5deg)}50%{transform:translate(6px,4px)}75%{transform:translate(-4px,3px) rotate(6deg)}}
+@keyframes lg-blink{0%{opacity:1}50%{opacity:0}}
+@keyframes lg-lid{0%,16%{transform:none}30%,56%{transform:translate(1px,-2px) rotate(24deg)}68%{transform:rotate(-2deg)}74%,100%{transform:none}}
+@keyframes lg-ball{0%,28%{opacity:0;transform:translateY(-7px)}33%{opacity:1;transform:translateY(-6px)}54%{opacity:1;transform:translateY(17px)}55%,100%{opacity:0;transform:translateY(17px)}}
+@keyframes lg-rise{0%{transform:none;opacity:1}34%{transform:translateY(-9px);opacity:0}35%{transform:translateY(10px);opacity:0}72%,100%{transform:none;opacity:1}}
+
+/* ---------- halaman ---------- */
+.w{display:inline-block;vertical-align:bottom;white-space:nowrap}.w>span{display:inline-block}
+.forms button{position:relative;isolation:isolate}
+@media(max-width:1080px) and (min-width:761px){#nav::before{border-radius:18px}}
+
+@media(prefers-reduced-motion:no-preference){
+  .go .w{clip-path:inset(-.15em -.2em -.22em)}
+  .go .w>span{animation:word .85s var(--ease) both;animation-delay:calc(var(--n)*70ms)}
+  .go :is(.lead,.arthead){animation:up .8s var(--ease) .08s both}
+  .go .tools{animation:up .7s var(--ease) .1s both}
+  .go>.filters{animation:up .7s var(--ease) .12s both}
+  .go .dash>*,.go .front>*,.go>.empty{animation:up .85s var(--ease) both}
+  .go :is(.dash,.front)>:nth-child(2){animation-delay:.07s}.go :is(.dash,.front)>:nth-child(3){animation-delay:.14s}.go .dash>:nth-child(4){animation-delay:.21s}.go .dash>:nth-child(n+5){animation-delay:.28s}
+  .go .kinds>*{animation:up .55s var(--ease) both;animation-delay:calc(.12s + var(--k,0)*35ms)}
+  .kinds>:nth-child(2){--k:1}.kinds>:nth-child(3){--k:2}.kinds>:nth-child(4){--k:3}.kinds>:nth-child(5){--k:4}.kinds>:nth-child(6){--k:5}.kinds>:nth-child(7){--k:6}.kinds>:nth-child(8){--k:7}
+  .go .empty .forms>*{animation:up .6s var(--ease) both}.go .empty .forms>:nth-child(2){animation-delay:.08s}.go .empty .forms>:nth-child(3){animation-delay:.13s}.go .empty .forms>:nth-child(4){animation-delay:.18s}.go .empty .forms>:nth-child(5){animation-delay:.23s}.go .empty .forms>:nth-child(6){animation-delay:.28s}.go .empty .forms>:nth-child(7){animation-delay:.33s}.go .empty .forms>:nth-child(8){animation-delay:.38s}
+  .go .files>*,.go .pct>*{animation:from-r .6s var(--ease) .35s both}.go :is(.files,.pct)>:nth-child(2){animation-delay:.43s}.go :is(.files,.pct)>:nth-child(3){animation-delay:.51s}.go :is(.files,.pct)>:nth-child(4){animation-delay:.59s}
+  .go .chart svg{animation:trace 1.5s var(--ease) .35s both}.go .chart .dot{animation:pop .4s var(--ease) 1.4s both}
+  .chart .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--ink);animation:ping 2.8s var(--ease) 2s infinite both}
+  .go .prog b{animation:wide 1.1s var(--ease) .5s both;transform-origin:left}
+  .ring .obj:first-child{animation:sway 14s ease-in-out infinite alternate}
+  .about>.obj{animation:float 9s ease-in-out infinite alternate}
+  .soon .obj{animation:float 7s ease-in-out infinite alternate}
+  #bg>img{animation:float 16s ease-in-out infinite alternate}#bg>.o2{animation-duration:22s}#bg>.o3{animation-duration:19s}
+  #bg>.mk{animation:wander 18s ease-in-out infinite alternate}#bg>.mk.o2{animation-duration:26s;animation-direction:alternate-reverse}#bg>.mk.o3{animation-duration:22s}
+  #bg.logos>.mk .i path{animation:draw 2.4s var(--ease) both}
+  .hid{opacity:0}.hid.in{animation:reveal .8s var(--ease) var(--rd,0ms) both}
+
+  /* menu */
+  .slide-on::before{transition:transform .55s cubic-bezier(.3,1.25,.4,1),width .4s var(--ease),height .4s var(--ease),opacity .3s}
+  #nav .i{transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+  .slide-on>a{transition:background .25s,color .2s}#nav.slide-on>a[aria-current]{transition:color .16s .2s}
+  :is(#nav,#tabs) [aria-current] .i path{animation:draw .9s var(--ease)}
+  #tabs a:active .i,#tabs button:active .i{transform:scale(.86)}#tabs .i{transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+  .mark .i path{animation:draw 1.4s var(--ease) .3s both}
+  @media(hover:hover){
+    #nav>:hover .i{transform:scale(1.14) rotate(-6deg)}#nav>[data-i=gear]:hover .i{transform:rotate(90deg)}#nav>[data-i=frame]:hover .i{transform:rotate(90deg) scale(1.08)}#nav>[data-i=text]:hover .i{transform:translateX(4px)}#nav>[data-i=home]:hover .i{transform:translateY(-3px)}#nav>[data-i=trash]:hover .i{animation:wiggle .5s ease-in-out}
+    .brand:hover .mark .i{animation:scribble .8s ease-in-out}
+    .cta:hover>i .i{animation:fly .5s var(--ease)}.cta[data-act=upload]:hover>i .i{animation-name:fly-up}
+    .k:hover>.i{transition:transform .45s cubic-bezier(.3,1.6,.5,1)}:is([data-act=add],[data-act=upload]).k:hover>.i{transform:rotate(90deg)}[data-act=close]:hover>.i{transform:rotate(90deg)}
+    .find:hover .i{animation:peek .7s ease-in-out}
+    [data-act=ideafill]:hover .i{animation:glow 1s ease-in-out}
+    .card:hover .logo{scale:1.06}:is(.cat,.guide article):hover{transform:translateY(-5px)}.landing:hover{transform:translateY(-3px)}
+    .card:hover>.tile .i,:is(.forms button,.files a,.files button):hover .tile .i{animation:hop .5s var(--ease)}
+    .mi .i{transition:transform .4s cubic-bezier(.3,1.6,.5,1)}.mi:hover .i{transform:translateX(3px) scale(1.12)}
+    .story .in,.work>div:last-child{transition:transform .5s var(--ease)}.story:hover .in{transform:translateY(-6px)}.work:hover>div:last-child{transform:translateX(4px)}
+  }
+  .logo{transition:transform .35s var(--ease),scale .5s cubic-bezier(.3,1.5,.5,1)}
+  :is(.cat,.landing,.story,.rowitem,.work,.forms button,.files a,.files button,.chip,.wall button,.strip button,.kinds label):active{scale:.98}
+  :is(.story,.work,.wall button,.strip button,.chip,.kinds label,.forms button){transition-property:transform,scale,background,color;transition-duration:.35s;transition-timing-function:var(--ease)}
+  .kinds :checked+span .i,.kpick :checked+span .logo,.seg :checked+span .i{animation:pop .5s cubic-bezier(.3,1.5,.5,1)}
+  #b-theme.spun .i{animation:spin-in .7s cubic-bezier(.3,1.3,.5,1)}
+  .err:not(:empty){animation:shake .45s ease-in-out}
+  .qmedia>span,.media>*{animation:pop .45s cubic-bezier(.3,1.3,.5,1)}
+  .dropbox .k .i{animation:bob 2.2s ease-in-out infinite}
+  #drop.on{animation:fade .25s}#drop.on p{animation:bob 1.6s ease-in-out infinite}
+  #e-state{transition:opacity .3s}
+
+  /* slider */
+  .slide.on>.pic>img{animation:ken 9s ease-out both}
+  .slide.on .cap>*{animation:from-r .8s var(--ease) both}
+  .slide.on .cap>*:nth-child(2){animation-delay:.09s}.slide.on .cap>*:nth-child(3){animation-delay:.18s}
+  .slider[data-auto] .dots [aria-current] i::before{animation:fill 6.5s linear both}
+  .slider.hold .dots [aria-current] i::before,.slider.paused .dots [aria-current] i::before{animation-play-state:paused}
+
+  /* dialog */
+  .sheet[open]{animation:rise .55s cubic-bezier(.25,1.15,.4,1)}.sheet[open]::backdrop{animation:fade .3s}
+  .sheet[open] .bd>*{animation:up .55s var(--ease) .06s both}.sheet[open] .bd>:nth-child(2){animation-delay:.11s}.sheet[open] .bd>:nth-child(3){animation-delay:.16s}.sheet[open] .bd>:nth-child(4){animation-delay:.21s}.sheet[open] .bd>:nth-child(n+5){animation-delay:.26s}
+  .sheet[open] .forms>*{animation:up .5s var(--ease) both}.sheet[open] .forms>:nth-child(2){animation-delay:.05s}.sheet[open] .forms>:nth-child(3){animation-delay:.09s}.sheet[open] .forms>:nth-child(4){animation-delay:.13s}.sheet[open] .forms>:nth-child(5){animation-delay:.17s}.sheet[open] .forms>:nth-child(6){animation-delay:.21s}.sheet[open] .forms>:nth-child(7){animation-delay:.25s}.sheet[open] .forms>:nth-child(8){animation-delay:.29s}
+
+  /* pindah halaman */
+  ::view-transition-group(*){animation-duration:.5s;animation-timing-function:cubic-bezier(.2,.75,.2,1)}
+  ::view-transition-group(tabs){clip-path:inset(0 round 34px)}
+  ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+  ::view-transition-old(main){animation:out-l .18s ease-in both}
+  ::view-transition-new(main){animation:in-r .5s cubic-bezier(.2,.75,.2,1) .1s both}
+  html[data-dir=back]::view-transition-old(main){animation-name:out-r}
+  html[data-dir=back]::view-transition-new(main){animation-name:in-l}
+  html[data-vt=tema] :is(#main,#tabs){view-transition-name:none}
+}
+@media(prefers-reduced-motion:reduce){.slider .ctl [data-act=hold]{display:none}*{transition:none!important}#d-light[open]{animation:none}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+@media print{.hid{opacity:1}}
+@keyframes word{from{transform:translateY(135%)}}
+@keyframes up{from{transform:translateY(26px);opacity:0}}
+@keyframes trace{from{clip-path:inset(-9px 100% -9px -9px)}to{clip-path:inset(-9px)}}
+@keyframes pop{from{transform:scale(0)}}
+@keyframes ping{0%{transform:none;opacity:.5}45%,100%{transform:scale(3.4);opacity:0}}
+@keyframes wide{from{transform:scaleX(0)}}
+@keyframes sway{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes float{to{transform:translateY(-18px) rotate(3deg)}}
+@keyframes wander{from{transform:rotate(-9deg)}to{transform:translateY(-22px) rotate(11deg)}}
+@keyframes from-r{from{transform:translateX(40px);opacity:0}}
+@keyframes ken{from{transform:scale(1.12)}to{transform:scale(1)}}
+@keyframes fill{from{transform:scaleX(0)}to{transform:none}}
+@keyframes reveal{from{transform:translateY(44px) scale(.985);opacity:0}to{transform:none;opacity:1}}
+@keyframes draw{from{stroke-dasharray:1 2;stroke-dashoffset:1.05}to{stroke-dasharray:1 2;stroke-dashoffset:0}}
+@keyframes wiggle{25%{transform:rotate(-12deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-6deg)}}
+@keyframes scribble{20%{transform:translate(-2px,2px) rotate(-8deg)}40%{transform:translate(1px,-1px) rotate(4deg)}60%{transform:translate(2px,2px) rotate(-6deg)}80%{transform:translate(3px,-1px) rotate(3deg)}}
+@keyframes fly{0%{transform:none}49%{transform:translate(36px,-36px)}50%{transform:translate(-36px,36px)}100%{transform:none}}
+@keyframes fly-up{0%{transform:none}49%{transform:translateY(-38px)}50%{transform:translateY(38px)}100%{transform:none}}
+@keyframes peek{25%{transform:translate(3px,-2px)}50%{transform:translate(3px,3px)}75%{transform:translate(-2px,2px)}}
+@keyframes glow{30%{opacity:.25}45%{opacity:1}60%{opacity:.4}75%{opacity:1}}
+@keyframes hop{35%{transform:translateY(-5px) rotate(-8deg)}70%{transform:translateY(1px)}}
+@keyframes spin-in{from{transform:rotate(-180deg) scale(.2)}}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@keyframes out-l{to{transform:translateX(-5%);opacity:0}}
+@keyframes out-r{to{transform:translateX(5%);opacity:0}}
+@keyframes in-r{from{transform:translateX(7%);opacity:0}}
+@keyframes in-l{from{transform:translateX(-7%);opacity:0}}

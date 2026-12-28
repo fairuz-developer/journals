@@ -90,7 +90,15 @@ export function toast(msg, label, fn) {
 
 // ---------- dialog ----------
 export const hd = t => `<div class="hd"><h2>${esc(t)}</h2><button class="k" data-act="close" aria-label="Tutup">${icon('x')}</button></div>`;
+// Dialog yang ditutup meninggalkan salinan sebentar supaya hilangnya halus.
+function leave(d) {
+  if (!d.open || calm() || !d.matches('.sheet')) return; const r = d.getBoundingClientRect(), g = Object.assign(document.createElement('div'), { className: d.className + ' ghost', inert: true });
+  g.append(...[...d.childNodes].map(n => n.cloneNode(true))); $$('[id],[name],[for]', g).forEach(e => { for (const a of ['id', 'name', 'for']) e.removeAttribute(a); }); g.setAttribute('aria-hidden', 'true');
+  Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.append(g); g.scrollTop = d.scrollTop;
+  g.animate([{}, { opacity: 0, transform: 'translateY(26px) scale(.985)' }], { duration: 230, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' }).finished.finally(() => g.remove());
+}
 export function open(sel, html) { const d = $(sel); if (html != null) d.innerHTML = html; if (!d.open) d.showModal(); return d; }
+for (const d of $$('dialog')) { const shut = d.close.bind(d); d.close = v => { leave(d); shut(v); }; d.addEventListener('cancel', () => leave(d)); }
 for (const d of $$('dialog')) d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-act=close]')) d.close(); });
 
 // Tanya: isi berupa teks atau satu kolom isian. Hasil null kalau dibatalkan.
