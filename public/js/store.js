@@ -26,7 +26,7 @@ export function sync(force) {
   if (!force && Date.now() - last < 60000) return Promise.resolve();
   const t0 = Date.now();
   return going = (async () => {
-    try { take(await api('data'), t0); last = Date.now(); S.phase = 'ready'; S.late = false; }
+    try { const id = /^#baca-([\w-]+)$/.exec(location.hash)?.[1]; take(await api('data' + (id ? '?id=' + id : '')), t0); last = Date.now(); S.phase = 'ready'; S.late = false; }
     catch { if (S.phase !== 'ready') { S.late = true; setTimeout(() => sync(true), 5000); } }
     finally { going = null; emit(); }
   })();

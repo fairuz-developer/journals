@@ -9,11 +9,11 @@ export function memoryStore({ base = 'http://localhost:4174', file } = {}) {
   const save = () => { if (!file) return; mkdirSync(new URL('.', file), { recursive: true }); writeFileSync(file, JSON.stringify([...m].map(([k, v]) => [k, { ...v, data: v.data.toString('base64') }]))); };
   const clash = () => { throw Object.assign(new Error('bentrok'), { conflict: true }); };
   const s = {
-    m, log, sigs, delay: 0, down: false,
+    m, log, sigs, delay: 0, down: false, lag: 0, old: new Map(),
     async tick(n, p) { log.push([n, p]); if (s.delay) await new Promise(r => setTimeout(r, s.delay * Math.random())); if (s.down) throw new Error('penyimpanan mati'); },
-    async read(p, { etag } = {}) { await s.tick('read', p); const x = m.get(p); return !x ? null : etag && x.etag === etag ? { same: true } : { text: x.data.toString(), etag: x.etag }; },
+    async read(p, { etag, fresh } = {}) { await s.tick(fresh ? 'read' : 'cdn', p); const o = s.old.get(p), x = !fresh && o && Date.now() < o.until ? o.x : m.get(p); return !x ? null : etag && x.etag === etag ? { same: true } : { text: x.data.toString(), etag: x.etag }; },
     async etag(p) { await s.tick('head', p); return m.get(p)?.etag || null; },
-    async write(p, text, { etag, overwrite } = {}) { await s.tick('write', p); const x = m.get(p); if (etag ? x?.etag !== etag : x && !overwrite) clash(); const e = `"${key()}"`; m.set(p, { data: Buffer.from(text), etag: e, type: 'application/json' }); save(); return e; },
+    async write(p, text, { etag, overwrite } = {}) { await s.tick('write', p); const x = m.get(p); if (etag ? x?.etag !== etag : x && !overwrite) clash(); const e = `"${key()}"`; if (s.lag) s.old.set(p, { x, until: Date.now() + s.lag }); m.set(p, { data: Buffer.from(text), etag: e, type: 'application/json' }); save(); return e; },
     async remove(ps) { await s.tick('remove', ps); ps.forEach(p => m.delete(p)); save(); },
     async stream(p) { await s.tick('read', p); const x = m.get(p); return x ? { stream: new Blob([x.data]).stream(), type: x.type, size: x.data.length } : null; },
     async signGet(p) { const k = key(); sigs.set(k, { p, op: 'GET' }); return `${base}/${p}?sig=${k}`; },

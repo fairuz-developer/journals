@@ -104,3 +104,17 @@ test('penyimpanan mati: jawabannya gagal, bukan data kosong, lalu pulih', async 
   c.store.down = true; assert.equal((await c2.get('/api/data')).s, 500); assert.equal((await c2.get('/api/data', '')).s, 500); assert.equal((await c.post('item', { item: item('tahan002') })).s, 500);
   c.store.down = false; assert.equal((await c.post('item', { item: item('tahan002') })).s, 200); assert.equal((await c2.get('/api/data')).j.items.length, 2);
 });
+test('cache CDN telat: item yang baru publik langsung bisa dibuka lewat link, tanpa menghabiskan kuota', async () => {
+  let t = 1e12; const now = () => t, a = await ready(undefined, { now }), b = site(a.store, { now }); a.store.lag = 6e4;
+  await a.post('item', { item: item('baru0001', { media: [foto(F('n'))] }) }); assert.equal((await b.get('/api/data')).j.items.length, 0);
+  await a.post('item', { item: item('baru0001', { vis: 'publik', updated: 200, media: [foto(F('n'))] }), base: 100 }); t += 11000;
+  assert.equal((await b.get(`/api?r=f&id=${F('n')}`)).s, 302); assert.equal((await site(a.store, { now }).get('/api/data?r=data&id=baru0001')).j.items.length, 1);
+  const n = () => a.store.log.filter(x => x[0] === 'read').length, before = n(); for (let i = 0; i < 200; i++) { t += 1000; await b.get(`/api?r=f&id=${F('z')}`); await b.get('/api/data?r=data&id=tidakada' + i, '__Host-rk=9999999999999.' + 'x'.repeat(43)); await b.post('setup', { code: 'x', password: PW }, { 'x-real-ip': String(i) }); await b.post('login', { password: 'salah ' + i }, { 'x-real-ip': String(i) }); }
+  assert.ok(n() - before <= 30, 'baca langsung: ' + (n() - before));
+});
+test('sandi baru langsung berlaku di server lain', async () => {
+  let t = 1e12; const now = () => t, a = site(undefined, { now }), b = site(a.store, { now }); await b.get('/api/data'); t += 2000;
+  await a.post('setup', { code: CODE, password: PW }); assert.equal((await b.get('/api/data', a.jar)).j.owner, true); t += 2000;
+  await a.post('password', { old: PW, next: 'sandi baru sekali' }); assert.equal((await b.get('/api/data', a.jar)).j.owner, true); t += 2000;
+  await a.post('password', { old: 'sandi baru sekali', next: 'sandi ketiga nih' }); assert.equal((await b.post('login', { password: 'sandi ketiga nih' })).s, 200);
+});
