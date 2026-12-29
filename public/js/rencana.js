@@ -3,6 +3,7 @@ import { S, put, newId, why, esc, wordsOf } from './store.js';
 import { icon } from './art.js';
 import { $, day, dkey, ago, titleOf, toast, form, hd, open } from './ui.js';
 import { BENTUK, jenisOf, info } from './jenis.js';
+import { logo } from './logo.js';
 import * as ed from './editor.js';
 
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -25,8 +26,9 @@ export default function rencana(h) {
   const rupa = x => x.status === 'terbit' ? 'terbit' : x.type === 'ide' ? 'ide' : 'draft';
   function agenda() {
     const m = new Map(), add = (k, x) => m.set(k, [...(m.get(k) || []), x]);
-    for (const x of h.live()) if (x.status === 'terbit') add(dkey(terbitAt(x)), x);
-    for (const x of jadwalan()) add(x.jadwal, x); return m;
+    // Rencana lebih dulu, supaya tidak tertutup hitungan "lagi" di hari yang ramai.
+    for (const x of jadwalan()) add(x.jadwal, x);
+    for (const x of h.live()) if (x.status === 'terbit') add(dkey(terbitAt(x)), x); return m;
   }
 
   // ---------- potongan ----------
@@ -34,7 +36,7 @@ export default function rencana(h) {
   function goal(kecil) {
     const t = target(), c = capai(), ada = t.tulisan || t.kata, kurang = Math.max(0, t.tulisan - c.tulisan), beres = ada && (!t.tulisan || !kurang) && (!t.kata || c.kata >= t.kata);
     return `<section class="card goal${kecil ? ' brief rv' : ''}"><div class="hd2"><h2>Target ${BULAN[new Date().getMonth()]}</h2>${kecil ? `<a class="k" href="#rencana" aria-label="Buka rencana">${icon('arrow')}</a>` : `<button class="line" data-act="r-target">${icon('target')}${ada ? 'Ubah' : 'Pasang'}</button>`}</div>
-      <div class="goalin">${ring(c.tulisan, t.tulisan)}<div><p><b>${!ada ? 'Belum ada target' : beres ? 'Target bulan ini tercapai' : t.tulisan && kurang ? `${kurang} tulisan lagi` : `${h.nf(t.kata - c.kata)} kata lagi`}</b><small>${c.sisa} hari tersisa bulan ini</small></p>${t.kata ? `<div class="bprog"><i><b style="width:${Math.min(100, c.kata / t.kata * 100)}%"></b></i></div><small>${h.nf(c.kata)} dari ${h.nf(t.kata)} kata</small>` : ''}${kecil && !ada ? `<button class="line" data-act="r-target">${icon('target')}Pasang target</button>` : ''}</div></div></section>`;
+      <div class="goalin">${ring(c.tulisan, t.tulisan)}<div><p><b>${!ada ? 'Belum ada target' : beres ? 'Target bulan ini tercapai' : t.tulisan && kurang ? `${kurang} tulisan lagi` : `${h.nf(t.kata - c.kata)} kata lagi`}</b><small>${c.sisa} hari tersisa bulan ini</small></p>${t.kata ? `<div class="bprog"><i><b style="width:${Math.min(100, c.kata / t.kata * 100)}%"></b></i></div><small>${h.nf(c.kata)} dari ${h.nf(t.kata)} kata</small>` : ''}${kecil && !ada ? `<button class="line" data-act="r-target">${icon('target')}Pasang</button>` : ''}</div></div></section>`;
   }
   const soon = (n, kosong) => { const l = jadwalan().slice(0, n), hari = dkey(Date.now()); return l.length ? `<ul class="agenda">${l.map(x => `<li><a ${x.type === 'ide' ? `href="#rencana" data-act="r-ide" data-id="${esc(x.id)}"` : `href="${href(x)}"`}><span class="dt"><b>${tgl(x.jadwal).getDate()}</b><small>${BULAN[tgl(x.jadwal).getMonth()].slice(0, 3)}</small></span><span><b>${esc(titleOf(x))}</b><small class="${x.jadwal < hari ? 'late' : ''}">${x.type === 'ide' ? 'Ide' : 'Draft'}, ${jarak(x.jadwal)}</small></span></a></li>`).join('')}</ul>` : `<p class="hint">${kosong}</p>`; };
   function bars() {
@@ -103,7 +105,8 @@ export default function rencana(h) {
   }
 
   return {
-    page, mount, ideas, href,
+    page, mount, ideas, href, calendar,
+    pintas: () => `<a class="card" href="#rencana">${logo('rencana')}<span><b>Rencana</b><small>${jadwalan().length} terjadwal, ${ideas().length} ide</small></span>${icon('arrow')}</a>`,
     brief: () => `${goal(true)}<section class="card brief rv"><div class="hd2"><h2>Jadwal terdekat</h2><a class="k" href="#rencana" aria-label="Buka kalender">${icon('cal')}</a></div>${soon(2, 'Belum ada tulisan yang dijadwalkan.')}</section>`,
     acts: {
       'r-target': targetForm, 'r-ide': b => ideForm(b.dataset.id), 'cal-day': b => dayForm(b.dataset.d),

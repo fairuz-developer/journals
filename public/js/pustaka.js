@@ -2,6 +2,7 @@
 import { S, put, upload, newId, why, esc, kind, embed } from './store.js';
 import { icon } from './art.js';
 import { $, day, titleOf, pic, toast, form } from './ui.js';
+import { logo } from './logo.js';
 import * as pdf from './pdf.js';
 import * as ed from './editor.js';
 
@@ -163,6 +164,7 @@ export default function pustaka(h) {
   const id = () => h.cur().id;
   return {
     page, detail, patch, wire, books,
+    pintas: () => `<a class="card" href="#pustaka">${logo('buku')}<span><b>Perpustakaan</b><small>${at('baca').length} dibaca, ${books().length} buku</small></span>${icon('arrow')}</a>`,
     mount: () => { const s = $('#bk-sort'); if (s) s.onchange = () => { F.sort = s.value; s.blur(); h.again(); }; },
     brief: () => { const l = latest(at('baca')).slice(0, 2); return `<section class="card rv brief"><div class="hd2"><h2>Sedang dibaca</h2><a class="k" href="#pustaka" aria-label="Buka perpustakaan">${icon('arrow')}</a></div>${l.length ? l.map(x => `<a class="mini" href="#buku-${esc(x.id)}">${pic(x, { morph: false })}<span><b>${esc(titleOf(x))}</b><small>${x.buku.hal ? `Halaman ${x.buku.sampai} dari ${x.buku.hal}` : esc(x.buku.penulis)}</small>${x.buku.hal ? bar(x.buku) : ''}</span></a>`).join('') : `<p class="hint">Belum ada buku yang sedang dibaca.</p><button class="line" data-act="bk-new">${icon('plus')}Tambah buku</button>`}</section>`; },
     acts: {
