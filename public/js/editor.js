@@ -50,7 +50,7 @@ const TOOLS = [['x:foto', icon('image') + '<span>Foto / video</span>', 'Sisipkan
 
 export function editorHtml(x) {
   return `<header class="top edtop"><div class="tl"><button class="k" data-act="ed-back" aria-label="Kembali">${icon('back')}</button><span id="e-state" role="status"></span></div>
-    <div class="tools"><button class="k" data-act="ed-fokus" aria-label="Mode fokus" title="Mode fokus" aria-pressed="false">${icon('expand')}</button><button class="k narrow" data-act="ed-props" aria-label="Pengaturan tulisan">${icon('tune')}</button><button class="cta" data-act="ed-done">${x.status === 'terbit' ? 'Selesai' : 'Terbitkan'}<i>${icon('arrow')}</i></button></div></header>
+    <div class="tools"><button class="k" data-act="ed-fokus" aria-label="Mode fokus" title="Mode fokus" aria-pressed="false">${icon('expand')}</button><button class="k narrow" data-act="ed-props" aria-label="Pengaturan tulisan">${icon('tune')}</button><button class="k" data-act="ed-trash" aria-label="Hapus" title="Hapus">${icon('trash')}</button><button class="cta" data-act="ed-done">${x.status === 'terbit' ? 'Selesai' : 'Terbitkan'}<i>${icon('arrow')}</i></button></div></header>
     <div class="edgrid"><div class="paper" id="e-paper">
     <div id="e-tools" role="toolbar" aria-label="Format">${TOOLS.map(t => t ? `<button class="${t[3] || ''}" data-f="${t[0]}" aria-label="${t[2]}" title="${t[2]}" ${t[0] === 'x:dikte' && !S.dictation ? 'hidden' : ''}>${t[1]}</button>` : '<hr>').join('')}</div>
     <div class="ed"><textarea id="e-title" rows="1" aria-label="Judul" maxlength="200"></textarea>
@@ -64,6 +64,7 @@ export function editorHtml(x) {
       <label class="f">Topik<input id="e-tags" value="${esc((x.tags || []).join(', '))}" placeholder="perjalanan, rindu, kerja" list="taglist" autocomplete="off"><small>Pisahkan dengan koma.</small></label>
       <label class="f">Tanggal<input id="e-date" type="date" value="${dkey(x.date)}"></label>
       <div class="f">Simpan di<div class="seg">${[['tulisan', 'Tulisan', 'text'], ['karya', 'Karya', 'frame'], ...(x.type === 'foto' ? [['foto', 'Album', 'image']] : [])].map(([v, l, i]) => `<label><input type="radio" name="e-type" value="${v}" ${x.type === v ? 'checked' : ''}><span>${icon(i)}${l}</span></label>`).join('')}</div></div>
+      <button class="line phone" data-act="ed-trash">${icon('trash')}Hapus</button>
     </aside></div>
     <input type="file" id="e-file" multiple hidden>`;
 }
@@ -276,6 +277,13 @@ export async function publish() {
     it.vis = v; it.status = 'terbit'; if (!it.first) it.first = Date.now();
   }
   touch(); return await flush() ? it.id : null;
+}
+// Buang yang sedang diedit. Hasil: id kalau masuk Sampah, '' kalau memang belum pernah tersimpan, false kalau gagal.
+export async function toss() {
+  const x = it, saved = S.items.some(y => y.id === x.id); if (empty(x) && !saved) { dirty = false; return ''; }
+  if (empty(x)) { dirty = false; try { await put({ ...structuredClone(S.items.find(y => y.id === x.id)), trash: Date.now(), updated: Date.now() }); return x.id; } catch { return false; } }
+  x.trash = x.updated = Date.now(); dirty = true; if (await flush()) return x.id;
+  x.trash = 0; local.set(x); return false;
 }
 export function unmount() { document.body.classList.remove('fokus'); if (rec) S.dictation?.stop(); flush(); clearTimeout(tLocal); it = null; q = null; S.hold = null; unlock?.(); unlock = null; }
 

@@ -108,6 +108,7 @@
     .brand:hover .mark .i{animation:scribble .8s ease-in-out}
     .cta:hover>i .i{animation:fly .5s var(--ease)}.cta[data-act=upload]:hover>i .i{animation-name:fly-up}
     .k:hover>.i{transition:transform .45s cubic-bezier(.3,1.6,.5,1)}:is([data-act=add],[data-act=upload]).k:hover>.i{transform:rotate(90deg)}[data-act=close]:hover>.i{transform:rotate(90deg)}
+    .del:hover .i{animation:wiggle .5s ease-in-out}.files .del:hover{transform:scale(1.07)}
     .find:hover .i{animation:peek .7s ease-in-out}
     [data-act=ideafill]:hover .i{animation:glow 1s ease-in-out}
     .card:hover .logo{scale:1.06}:is(.cat,.guide article):hover{transform:translateY(-5px)}.landing:hover{transform:translateY(-3px)}

@@ -37,7 +37,7 @@ export function nav() {
 }
 
 // ---------- isi daftar berpindah dengan halus saat disaring atau diurutkan ----------
-const ITEMS = '.rowitem,.work,.wall>*', keyOf = e => e.dataset.key || e.getAttribute('href');
+const ITEMS = '.item,.files>li,.rows>.rowitem,.wall>*', keyOf = e => e.dataset.key || e.querySelector('[data-id]')?.dataset.id;
 export function shift(view, paint) {
   const rows = $$('.filters,.cats', view).map(e => e.scrollLeft), act = view.contains(document.activeElement) ? document.activeElement : null, sel = act?.id ? '#' + act.id : act?.dataset.act ? `[data-act="${act.dataset.act}"]` + (act.dataset.t != null ? `[data-t="${act.dataset.t}"]` : '') : '';
   const old = new Map(calm() ? [] : $$(ITEMS, view).map(e => [keyOf(e), e.getBoundingClientRect()])); paint();

@@ -278,6 +278,11 @@ a.rowitem:hover{background:var(--lift);transform:translateY(-2px)}
 .cat p{color:var(--soft);font-size:14px;line-height:1.45}
 .cf{margin-top:auto;padding-top:10px;display:flex;align-items:center;gap:8px;min-height:54px}.cf small{flex:1}.cf .k{margin-left:auto}
 .cf .chip{min-height:40px;padding:0 13px}
+.item{position:relative;display:grid;transition:opacity .25s}.item>a{min-width:0}
+.del{position:absolute;z-index:2;right:10px;top:10px;background:light-dark(#fffffff0,#232326f0);color:var(--ink);box-shadow:0 2px 12px #00000026}.del .i{width:18px;height:18px}.rowitem+.del{--w:clamp(110px,22cqw,220px);right:calc(var(--w) + 24px);top:auto;bottom:18px;width:40px;height:40px;background:var(--lift);box-shadow:none}.owner .item .rowitem .meta{min-height:40px;max-width:calc(100% - 46px)}
+.phone{display:none}
+.files li{position:relative}.files a{padding-right:62px}.files .del{top:calc(50% - 22px);right:8px;width:44px;min-height:0;height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--lift);box-shadow:none}
+.del:hover,.files .del:hover{background:var(--black);color:var(--on-black)}.going{opacity:.4;pointer-events:none}
 .works{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 14px}
 .work{display:grid;gap:13px;align-content:start}
 .work .pic{aspect-ratio:4/3.4;border-radius:22px}
@@ -510,6 +515,7 @@ mark{background:var(--black);color:var(--on-black);border-radius:4px;padding:0 3
   .cats{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding:16px}.cat{flex:0 0 72%;scroll-snap-align:start}
   .guide article{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:start}.guide .logo{--s:68px;grid-row:span 3;margin:4px 0 0}.guide .line{justify-self:start}
   .rowitem{grid-template-columns:minmax(0,1fr) 96px;padding:10px 10px 10px 16px}.rowitem .pic{aspect-ratio:3/4}
+  .rowitem+.del{--w:96px;right:calc(var(--w) + 20px);bottom:16px}.tools [data-act=ed-trash]{display:none}.phone{display:inline-flex}
   .rowitem .qt{font-size:12px;padding:10%;line-height:1.35}
   .wall{column-gap:8px}.wall>*{margin-bottom:8px;border-radius:16px}
   .empty{grid-template-columns:minmax(0,1fr)}.empty>.logo{margin:14px 0 6px;--s:96px}
