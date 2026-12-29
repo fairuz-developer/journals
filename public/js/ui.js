@@ -1,6 +1,6 @@
 // Komponen umum: slider, dialog, pesan singkat, potongan tampilan.
 import { icon, cover } from './art.js';
-import { esc, blob, kind, wordsOf, textOf, why } from './store.js';
+import { esc, blob, kind, wordsOf, textOf, why, ns } from './store.js';
 import { info } from './jenis.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -120,7 +120,7 @@ export function ask({ title, text = '', ok = 'Oke', danger = false, field, value
 export function form({ title, html, ok = 'Simpan', submit, draft = '', wide = false }) {
   const d = $('#d-form'); d.classList.toggle('wide', wide);
   open('#d-form', `<form>${hd(title)}<div class="bd">${html}<div class="ft"><p class="hint" role="status"></p><button class="cta">${esc(ok)}<i>${icon('check')}</i></button></div></div></form>`);
-  const f = $('form', d), t = draft && $('textarea', f), key = 'rk:isi:' + draft, say = s => { $('[role=status]', f).textContent = s; };
+  const f = $('form', d), t = draft && $('textarea', f), key = ns('isi:' + draft), say = s => { $('[role=status]', f).textContent = s; };
   if (t) { try { const v = localStorage.getItem(key); if (v && v !== t.value) { t.value = v; say('Ketikan terakhirmu dipulihkan'); } } catch { /* penyimpanan lokal diblokir */ } t.addEventListener('input', () => { try { localStorage.setItem(key, t.value); } catch { /* abaikan */ } }); }
   f.onsubmit = async e => {
     e.preventDefault(); const b = $('.ft .cta', f); if (b.disabled) return; b.disabled = true;

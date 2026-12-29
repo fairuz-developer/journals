@@ -1,23 +1,23 @@
 // Editor: bentuk tulisan, foto dan video di dalam tulisan, simpan otomatis, dikte, impor DOCX/MD/TXT.
-import { S, put, upload, why, esc, blob, idFrom, baseOf, setBase, mimeOf, kind, embed, fromMarkdown, ext, wordsOf, textOf } from './store.js';
+import { S, put, upload, why, esc, blob, ns, idFrom, baseOf, setBase, mimeOf, kind, embed, fromMarkdown, ext, wordsOf, textOf } from './store.js';
 import { icon } from './art.js';
 import { $, $$, ask, open, hd, toast, lib, LIB, pic, clock, dkey, mediaOf } from './ui.js';
 import { BENTUK, KARYA, POEM, jenisOf, info, guess } from './jenis.js';
 
-const KEY = 'rk:draf:';
+const KEY = () => ns('draf:');
 let q = null, it = null, tSave, tLocal, dirty = false, saving = false, rec = false, since = 0, lastSend = 0, unlock = null, anchor = null, spot = null, pend = [], queue = [];
 export const editing = () => it?.id || null;
 
 // Berkas yang sudah dipilih di beranda, dipasang begitu editornya siap.
 export const later = files => { queue = [...files]; };
 
-const local = { get: id => { try { return JSON.parse(localStorage.getItem(KEY + id)); } catch { return null; } }, set: x => { try { localStorage.setItem(KEY + x.id, JSON.stringify({ ...x, _base: baseOf(x.id) })); } catch { /* penuh atau diblokir */ } }, del: id => { try { localStorage.removeItem(KEY + id); } catch { /* sama */ } } };
+const local = { get: id => { try { return JSON.parse(localStorage.getItem(KEY() + id)); } catch { return null; } }, set: x => { try { localStorage.setItem(KEY() + x.id, JSON.stringify({ ...x, _base: baseOf(x.id) })); } catch { /* penuh atau diblokir */ } }, del: id => { try { localStorage.removeItem(KEY() + id); } catch { /* sama */ } } };
 
 // Ketikan yang belum sempat terkirim (mis. koneksi putus) dikirim lagi saat halaman dibuka.
 export function rescue() {
-  let keys = []; try { keys = Object.keys(localStorage).filter(k => k.startsWith(KEY)); } catch { return; }
+  let keys = []; try { keys = Object.keys(localStorage).filter(k => k.startsWith(KEY())); } catch { return; }
   for (const k of keys) {
-    const d = local.get(k.slice(KEY.length)), s = S.items.find(x => x.id === d?.id);
+    const d = local.get(k.slice(KEY().length)), s = S.items.find(x => x.id === d?.id);
     if (!d || d.id === it?.id) continue;
     if (s && (s.updated === d.updated || (s.updated > d.updated && d._base == null))) { local.del(d.id); continue; }
     // Kalau tulisan ini lagi dibuka di tab lain, biarkan tab itu yang mengirim.
@@ -122,8 +122,8 @@ export async function flush() {
     if (it?.id === snap.id && !dirty) state(`Tersimpan ${clock(Date.now())}, ${wordsOf(it)} kata`);
     return true;
   } catch (e) {
-    if (it?.id === snap.id) { dirty = true; state('Belum tersimpan di server. Aman di perangkat ini.'); clearTimeout(tSave); tSave = setTimeout(flush, e?.code === 'quota_ops' ? 6e5 : 2e4); }
-    toast(why(e)); return false;
+    if (it?.id === snap.id) { dirty = true; state('Belum tersimpan di server. Aman di perangkat ini.'); clearTimeout(tSave); tSave = setTimeout(flush, /^quota_/.test(e?.code) ? 6e5 : 2e4); }
+    if (e?.code !== 'quota_shared' || state.k !== snap.id) toast(why(e)); state.k = snap.id; return false;
   } finally { saving = false; }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else if (S.owner) rescue(); });

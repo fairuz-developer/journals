@@ -1,14 +1,15 @@
 // Data: tulisan, foto, dan karya. Semuanya lewat /api milik situs ini.
-export const S = { phase: 'load', late: false, owner: false, setup: false, first: false, items: [], site: {}, use: null, hold: null, dictation: voice(), onFork: () => {}, onLogin: () => {} };
+export const S = { phase: 'load', late: false, owner: false, setup: false, google: false, sandi: false, uid: '', name: '', admin: false, me: false, lost: false, space: new URLSearchParams(location.search).get('p') || '', first: false, items: [], site: {}, use: null, hold: null, dictation: voice(), onFork: () => {}, onLogin: () => {} };
 const subs = new Set();
 export const onChange = f => subs.add(f);
 const emit = () => subs.forEach(f => f());
 const wait = ms => new Promise(r => setTimeout(r, ms));
+export const ns = k => S.uid ? `rk:u:${S.uid}:${k}` : 'rk:' + k; // ketikan di perangkat dipisah per akun
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
 async function api(path, body) {
   const text = body && JSON.stringify(body); let r;
-  try { r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-rk': '1' }, body: text, keepalive: document.hidden && text.length < 20000 } : { cache: 'no-store' }); } catch { throw { code: 'offline' }; }
+  try { r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-rk': '1', ...(S.owner ? { 'x-akun': S.uid || 'utama' } : {}) }, body: text, keepalive: document.hidden && text.length < 20000 } : { cache: 'no-store' }); } catch { throw { code: 'offline' }; }
   const j = await r.json().catch(() => null);
   if (!r.ok || !j) { const code = j?.code || 'server'; if (code === 'login') S.onLogin(); throw { code }; }
   return j;
@@ -26,14 +27,16 @@ export function sync(force) {
   if (!force && Date.now() - last < 60000) return Promise.resolve();
   const t0 = Date.now();
   return going = (async () => {
-    try { const id = /^#baca-([\w-]+)$/.exec(location.hash)?.[1]; take(await api('data' + (S.first ? '?siap=1' : id ? '?id=' + id : '')), t0); last = Date.now(); S.phase = 'ready'; S.late = false; }
+    try { const id = /^#baca-([\w-]+)$/.exec(location.hash)?.[1]; take(await api('data?' + new URLSearchParams({ ...(S.first ? { siap: 1 } : id ? { id } : {}), ...(S.space ? { p: S.space } : {}) })), t0); last = Date.now(); S.phase = 'ready'; S.late = false; }
     catch { if (S.phase !== 'ready') { S.late = true; setTimeout(() => sync(true), 5000); } }
     finally { going = null; emit(); }
   })();
 }
 function take(d, t0) {
+  if (S.owner && d.owner && (d.uid || '') !== S.uid) return location.reload(); // akunnya diganti di tab lain
   if (!d.owner) { base.clear(); sent.clear(); }
-  S.owner = d.owner; S.setup = !!d.setup; S.use = d.use || null; if (!sitePend) S.site = d.site || {};
+  if (d.owner) { S.uid = d.uid || ''; S.name = d.name || ''; S.space = ''; } S.admin = !!d.admin; S.me = !!d.me; S.lost = !!d.lost;
+  S.owner = d.owner; S.setup = !!d.setup; S.google = !!d.google; S.sandi = !!d.sandi; S.use = d.use || null; if (!sitePend) S.site = d.site || {};
   const mine = new Map(S.items.map(x => [x.id, x])), keep = id => d.owner && mine.has(id) && (busy(id) || (touched.get(id) || 0) > t0), seen = new Set();
   S.items = d.items.map(x => { seen.add(x.id); if (keep(x.id)) return mine.get(x.id); base.set(x.id, x.updated); sent.delete(x.id); return x; });
   for (const [id, x] of mine) if (!seen.has(id) && keep(id)) S.items.push(x);
@@ -71,6 +74,7 @@ export async function destroy(it) { S.use = (await retry(() => api('destroy', { 
 export const login = password => api('login', { password }).then(() => sync(true));
 export const setup = (code, password) => api('setup', { code, password }).then(() => sync(true));
 export const newPassword = (old, next) => api('password', { old, next });
+export const accounts = () => api('akun'), block = (uid, off) => api('blokir', { uid, off }), closeAccount = () => api('tutup', {});
 export const logout = () => api('logout', {}).then(() => { S.items = []; return sync(true); });
 
 // ---------- unggah ----------
@@ -105,7 +109,7 @@ const small = (d, step) => send(d.b, 'kecil.' + (EXT[d.b.type] || 'webp'), step)
 
 export async function upload(file, { step, strict } = {}) {
   const mime = mimeOf(file), k = kind(mime), out = { name: (file.name || 'gambar').slice(0, 160), mime, size: file.size };
-  if (!file.size) throw { code: 'empty_file' }; if (file.size > MAX) throw { code: 'too_large' };
+  if (!file.size) throw { code: 'empty_file' }; if (file.size > (S.use?.maxFile || MAX)) throw { code: 'too_large' };
   const url = URL.createObjectURL(file);
   try {
     let img = null; if (k === 'foto') try { img = await loadImg(url); } catch { if (strict) throw { code: 'bad_image' }; }
@@ -137,18 +141,21 @@ function frame(url) {
 
 export const why = e => ({
   not_doc: 'Cuma Word, Markdown, dan teks yang bisa diubah jadi tulisan.',
-  too_large: 'Berkas ini lebih dari 100 MB. Kecilkan dulu, lalu coba lagi.',
+  too_large: `Berkas ini lebih dari ${Math.round((S.use?.maxFile || MAX) / (S.uid ? 1e6 : 1048576))} MB. Kecilkan dulu, lalu coba lagi.`,
   empty_file: 'Berkas ini kosong.',
   bad_image: 'Gambar ini tidak bisa dibaca browser. Simpan sebagai JPG atau PNG dulu.',
   upload: 'Berkas ini belum berhasil diunggah. Coba lagi.',
-  quota_bytes: 'Penyimpanan 1 GB sudah penuh. Hapus permanen beberapa berkas dari Sampah dulu.',
+  quota_bytes: 'Penyimpanannya sudah penuh. Hapus permanen beberapa berkas dari Sampah dulu.',
   quota_ops: 'Kuota simpan gratis 30 hari ini hampir habis, jadi pengiriman ditahan dulu. Tulisan yang lagi kamu ketik aman di perangkat ini.',
+  quota_shared: 'Kuota bersama di situs ini lagi penuh, jadi pengiriman ditahan dulu. Yang kamu ketik aman di perangkat ini.',
+  other_account: 'Kamu masuk dengan akun lain di tab lain. Muat ulang halaman ini dulu.',
   full: 'Penyimpanan tulisan sudah penuh. Hapus permanen beberapa item dari Sampah dulu.',
   too_big: 'Tulisan ini terlalu panjang untuk satu artikel. Bagi jadi dua bagian.',
   suspended: 'Penyimpanan Vercel sedang dikunci. Cek menu Storage di akun Vercel kamu.',
   login: 'Sesi kamu habis. Masuk lagi untuk menyimpan.',
   offline: 'Tidak ada koneksi. Cek internet, lalu coba lagi.',
   wrong_password: 'Kata sandinya salah.', wrong_code: 'Kode pemiliknya salah.', weak: 'Kata sandi minimal 10 karakter.',
+  use_google: 'Situs ini sekarang masuk lewat Google.',
   no_owner: 'Belum ada kata sandi. Buat dulu di sini.',
   slow_down: 'Terlalu banyak percobaan. Tunggu beberapa menit, lalu coba lagi.', already: 'Kata sandi sudah pernah dibuat. Pakai menu Masuk.', no_code: 'SETUP_CODE belum diisi di pengaturan Vercel.',
 }[e?.code] || 'Belum berhasil tersimpan. Cek koneksi, lalu coba lagi.');
@@ -171,8 +178,8 @@ function voice() {
 
 // ---------- isi tulisan (format Delta) ----------
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const blob = id => '/f/' + encodeURIComponent(id);
-export const rawUrl = (id, name = '') => `${blob(id)}?raw=1&n=${encodeURIComponent(name)}`;
+export const blob = id => '/f/' + encodeURIComponent(id) + (S.space ? '?p=' + encodeURIComponent(S.space) : '');
+export const rawUrl = (id, name = '') => `${blob(id)}${S.space ? '&' : '?'}raw=1&n=${encodeURIComponent(name)}`;
 // Gambar yang ditempel atau diimpor: ambil id-nya dari alamatnya.
 export const idFrom = src => /^\/f\/([\w.-]+)$/.exec(String(src || '').replace(location.origin, ''))?.[1];
 const cache = new WeakMap();

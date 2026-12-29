@@ -1,6 +1,6 @@
 # Ruang Tulis
 
-Situs pribadi untuk seorang penulis: jurnal, puisi, cerita, dan karya yang sudah jadi. Satu pemilik, satu kata sandi. Semua yang disimpan privat sampai kamu sendiri yang menjadikannya publik.
+Situs pribadi untuk seorang penulis: jurnal, puisi, cerita, dan karya yang sudah jadi. Masuk lewat akun Google, dan tiap akun punya ruang tulis sendiri yang terpisah. Semua yang disimpan privat sampai kamu sendiri yang menjadikannya publik.
 
 ## Yang bisa dilakukan
 
@@ -31,12 +31,19 @@ Tulisan disimpan di `db.json`, berkas di `f/`, dan salinan harian di `cadangan/`
 
 1. Impor repo ini sebagai proyek baru.
 2. Di menu **Storage**, buat store **Blob** dengan akses **Private**, lalu hubungkan ke proyek.
-3. Di **Settings > Environment Variables**, isi `SETUP_CODE` dengan kode acak minimal 12 huruf atau angka.
-4. Deploy, buka situsnya, lalu masukkan kode itu dan buat kata sandi kamu. Kode ini hanya berlaku selama belum ada kata sandi.
+3. Di [Google Cloud Console](https://console.cloud.google.com/auth/clients), buat OAuth client jenis **Web application** dengan **Authorized redirect URI** `https://alamat-situs/api/masuk`.
+4. Di Vercel, **Settings > Environment Variables**, isi `GOOGLE_CLIENT_ID` (dari langkah 3) dan `OWNER_EMAIL` (alamat Gmail pemilik).
+5. Deploy, buka situsnya, lalu tekan **Masuk dengan Google**. Alamat di `OWNER_EMAIL` memegang ruang utama. Akun Google lain otomatis mendapat ruang sendiri. Supaya orang di luar daftar uji bisa masuk, ubah status aplikasinya di Google Cloud (**Audience**) jadi **In production**.
+
+Tanpa Google, isi `SETUP_CODE` (minimal 12 huruf atau angka) dan situsnya memakai kata sandi. Kata sandi lama berhenti berlaku setelah login Google pertama berhasil, dan aktif lagi kalau `GOOGLE_CLIENT_ID` dihapus.
+
+## Akun lain
+
+Maksimal 50 akun, masing-masing 100 MB dan 400 kali simpan per 30 hari, diambil dari kolam bersama yang tidak melewati kuota gratis Vercel. Angkanya ada di `GUEST` di `lib/app.js`. Pemilik bisa memblokir akun lewat **Pengaturan > Kelola akun**. Data mereka ada di `u/<id>/`, daftar akunnya di `users.json`. Salinan harian cuma untuk ruang pemilik.
 
 ## Lupa kata sandi
 
-Di Vercel, buka **Storage**, pilih store-nya, dan hapus berkas `auth.json`. Setelah itu buka `https://alamat-situs/#siap-KODE` (ganti `KODE` dengan isi `SETUP_CODE`) dan buat kata sandi baru. Tulisan dan berkas tidak ikut terhapus.
+Kalau memakai Google, pulihkan lewat akun Google kamu. Kalau memakai kata sandi: di Vercel, buka **Storage**, pilih store-nya, dan hapus berkas `auth.json`. Setelah itu buka `https://alamat-situs/#siap-KODE` (ganti `KODE` dengan isi `SETUP_CODE`) dan buat kata sandi baru. Tulisan dan berkas tidak ikut terhapus.
 
 ## Batas paket gratis
 
