@@ -7,11 +7,15 @@ import { logo } from './logo.js';
 import { arrive, logos, nav, shift, sweep, pop, typed } from './gerak.js';
 import * as ed from './editor.js';
 import * as pdf from './pdf.js';
+import pustaka from './pustaka.js';
+import rencana from './rencana.js';
+import * as aplikasi from './aplikasi.js';
 
 const view = $('#view'), root = document.documentElement;
 const SITE = { nama: 'Ruang Tulis', judul: 'Jurnal, puisi, dan karya', dek: 'Catatan sehari-hari, puisi, cerita, dan karya yang sudah jadi, dikumpulkan di satu tempat.', penulis: '', peran: 'Penulis' };
 const site = k => S.site[k] || SITE[k];
-const live = () => S.items.filter(x => !x.trash);
+// Tulisan, album, dan karya. Buku, ide, dan target diurus halamannya sendiri.
+const live = () => S.items.filter(x => !x.trash && !['buku', 'ide', 'target'].includes(x.type));
 const done = t => live().filter(x => x.status === 'terbit' && (!t || x.type === t));
 const drafts = () => live().filter(x => x.status !== 'terbit');
 const byId = id => S.items.find(x => x.id === id);
@@ -42,7 +46,7 @@ const C = { files: [], jenis: 'jurnal' };
 const slideOf = it => `<a class="slide" href="#baca-${esc(it.id)}">${pic(it, { full: true })}<div class="cap"><span class="tag">${icon(info(it).i)}${info(it).n}</span><h2>${esc(titleOf(it))}</h2><p>${esc(it.dek || day(it.date))}</p></div></a>`;
 
 function streak() {
-  const by = new Set(S.items.filter(x => !x.trash).map(x => dkey(x.date))), c = new Date(); c.setHours(12, 0, 0, 0); let n = 0;
+  const by = new Set(live().map(x => dkey(x.date))), c = new Date(); c.setHours(12, 0, 0, 0); let n = 0;
   if (!by.has(dkey(c))) c.setDate(c.getDate() - 1); while (by.has(dkey(c))) { n++; c.setDate(c.getDate() - 1); } return n;
 }
 // Kata per minggu selama delapan minggu, dari tanggal tulisannya.
@@ -88,6 +92,7 @@ function home() {
   const about = `<section class="card ink about">${obj('pena')}<div class="who">${ava()}<p><b>${esc(site('penulis') || site('nama'))}</b><small>${esc(site('peran'))}</small></p></div><p>${esc(site('dek'))}</p>${t.length ? `<a class="cta inv" href="#tulisan">Baca tulisan<i>${icon('arrow')}</i></a>` : ''}</section>`;
   const front = S.owner ? dash() : `<div class="front">${feat.length ? sliderHtml(feat.map(slideOf), { auto: true, key: 'home' }) : `<section class="card soon">${obj('halaman')}<h2>Belum ada tulisan yang dibuka untuk umum</h2><p>Begitu ada yang terbit, tulisannya muncul di sini.</p></section>`}${about}</div>`;
   return `${top(S.owner ? hello() : site('judul'), '', { big: true })}${front}
+    ${S.owner ? `<section class="part"><div class="trio">${R.brief()}${P.brief()}</div></section>` : ''}
     ${S.owner && feat.length ? `<section class="part">${sec(fav.length ? 'Pilihanmu' : 'Baru terbit')}${sliderHtml(feat.map(slideOf), { auto: true, key: 'home' })}</section>` : ''}
     ${t.length ? `<section class="part">${sec('Tulisan terbaru', 'tulisan', 'Semua tulisan')}${by.length > 1 ? `<div class="filters">${by.map(j => `<button class="chip" data-act="gojenis" data-t="${j}">${icon(BENTUK[j].i)}${BENTUK[j].n}</button>`).join('')}</div>` : ''}<div class="grid3">${t.slice(0, 6).map(story).join('')}</div></section>` : ''}
     ${ph.length ? `<section class="part">${sec('Galeri', 'galeri', 'Semua foto')}<div class="track strip">${ph.map(({ x, m }, i) => `<button data-act="light" data-from="home" data-i="${i}" aria-label="Buka ${esc(m.cap || titleOf(x))}" style="aspect-ratio:${Math.min(1.7, Math.max(.66, (m.w || 4) / (m.h || 3)))}"><div class="pic">${shot(m)}</div></button>`).join('')}</div></section>` : ''}
@@ -138,13 +143,16 @@ function guide() {
     ['foto', 'Foto dan video', 'Masukkan langsung di dalam tulisan. Tekan <b>Foto / video</b>, tarik berkasnya ke halaman, atau tempel. Beberapa foto berurutan otomatis dijejer rapi.', '', ''],
     ['galeri', 'Galeri', 'Kamu tidak perlu mengunggah ke sini. Semua foto dan video dari tulisanmu terkumpul sendiri, dan bisa dibuka layar penuh.', '#galeri', 'Buka galeri'],
     ['karya', 'Karya', 'Untuk hasil yang sudah jadi: desain, naskah PDF, video, atau audio. PDF bisa dibaca langsung tanpa diunduh.', '#karya', 'Buka karya'],
+    ['rencana', 'Rencana', 'Jumlah tulisan, target bulanan, kalender editorial, dan catatan ide ada di satu halaman. Tekan tanggal di kalender untuk menjadwalkan.', '#rencana', 'Buka rencana'],
+    ['buku', 'Perpustakaan', 'Catat buku yang sedang dan sudah dibaca, sampai halaman berapa, kutipannya, lalu resensinya. PDF bukunya bisa dibaca di situ juga.', '#pustaka', 'Buka perpustakaan'],
     ['privat', 'Privat atau publik', 'Semua tulisan privat dulu. Saat menerbitkan, kamu pilih: untuk kamu sendiri, atau untuk semua orang. Bisa diubah lagi kapan saja.', '', ''],
     ['sampah', 'Menghapus', 'Tekan ikon tempat sampah di draft, tulisan, atau karya. Isinya pindah ke <b>Sampah</b> dulu, jadi masih bisa dikembalikan.', '#sampah', 'Buka sampah'],
-    ['cari', 'Cari dan cadangkan', 'Tekan <b>/</b> untuk mencari di semua isi. Di Pengaturan ada tombol untuk mengunduh seluruh koleksimu dalam satu ZIP.', 'site', 'Buka pengaturan']];
-  return `${top('Panduan', 'Tujuh hal yang perlu kamu tahu. Cukup dibaca sekali.')}<div class="guide">${G.map(([g, t, p, a, l]) => `<article class="card rv">${logo(g)}<h2>${t}</h2><p>${p}</p>${!a ? '' : a[0] === '#' ? `<a class="line" href="${a}">${l}</a>` : `<button class="line" data-act="${a}">${l}</button>`}</article>`).join('')}</div>`;
+    ['cari', 'Cari dan cadangkan', 'Tekan <b>/</b> untuk mencari di semua isi. Di Pengaturan ada tombol untuk mengunduh seluruh koleksimu dalam satu ZIP.', 'site', 'Buka pengaturan'],
+    ['aplikasi', 'Unduh aplikasi', 'Pasang Ruang Tulis di HP atau komputer. Ikonnya muncul seperti aplikasi lain dan terbuka di jendela sendiri.', 'app', 'Lihat caranya']];
+  return `${top('Panduan', 'Sepuluh hal yang perlu kamu tahu. Cukup dibaca sekali.')}<div class="guide">${G.map(([g, t, p, a, l]) => `<article class="card rv">${logo(g)}<h2>${t}</h2><p>${p}</p>${!a ? '' : a[0] === '#' ? `<a class="line" href="${a}">${l}</a>` : `<button class="line" data-act="${a}">${l}</button>`}</article>`).join('')}</div>`;
 }
 function bin() {
-  const l = S.items.filter(x => x.trash).sort((a, b) => b.trash - a.trash);
+  const l = S.items.filter(x => x.trash && x.type !== 'target').sort((a, b) => b.trash - a.trash);
   return `${top('Sampah', 'Isinya masih bisa dikembalikan sampai kamu hapus permanen.')}${l.length ? `<div class="rows">${l.map(x => `<div class="rowitem card"><div class="txt"><span class="tag">${icon(info(x).i)}${info(x).n}</span><h2>${esc(titleOf(x))}</h2><p>Dibuang ${day(x.trash)}</p><div class="tags"><button class="line" data-act="restore" data-id="${esc(x.id)}">Kembalikan</button><button class="line" data-act="destroy" data-id="${esc(x.id)}">Hapus permanen</button></div></div>${pic(x, { morph: false })}</div>`).join('')}</div>` : none('sampah', 'Sampahnya kosong', 'Tulisan dan karya yang kamu buang akan muncul di sini.')}`;
 }
 
@@ -175,25 +183,27 @@ function dress() {
 }
 
 // ---------- navigasi ----------
-const parse = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'beranda', m = /^(baca|tulis)-(.+)$/.exec(h); return m ? { p: m[1], id: m[2], h } : { p: h === 'foto' ? 'galeri' : ['tulisan', 'galeri', 'karya', 'sampah', 'panduan'].includes(h) ? h : 'beranda', h }; };
+const parse = () => { const h = decodeURIComponent(location.hash.slice(1)) || 'beranda', m = /^(baca|tulis|buku)-(.+)$/.exec(h); return m ? { p: m[1], id: m[2], h } : { p: h === 'foto' ? 'galeri' : ['tulisan', 'rencana', 'galeri', 'karya', 'pustaka', 'sampah', 'panduan'].includes(h) ? h : 'beranda', h }; };
 let cur = null, sig = '', fresh = null, stack = [], pos = {};
 history.scrollRestoration = 'manual';
-const markup = r => ({ beranda: home, tulisan: writings, galeri: photos, karya: works, sampah: bin, panduan: guide, baca: () => read(r.id), tulis: () => { const x = r.x; return x ? ed.editorHtml(x) : read(r.id); } })[r.p]();
+const markup = r => ({ beranda: home, tulisan: writings, galeri: photos, karya: works, sampah: bin, panduan: guide, rencana: () => S.owner ? R.page() : gated('Rencana'), pustaka: () => S.owner ? P.page() : gated('Perpustakaan'), buku: () => S.owner ? P.detail(r.id) : gated('Perpustakaan'), baca: () => read(r.id), tulis: () => { const x = r.x; return x ? ed.editorHtml(x) : read(r.id); } })[r.p]();
 
 function paint(r, enter) {
   if (S.phase !== 'ready') return waiting();
   if (r.p === 'tulis') r.x = S.owner ? byId(r.id) || (fresh?.id === r.id ? fresh : ed.blank('tulisan', { id: r.id })) : null;
+  if (!enter && r.p === 'buku' && S.owner && P.patch(r.id)) return chrome();
   document.body.classList.toggle('writing', r.p === 'tulis' && !!r.x);
   pdf.close(); view.className = enter ? 'go' : ''; view.dataset.p = r.p; view.innerHTML = markup(r);
-  const now = r.id && byId(r.id); document.title = (now ? titleOf(now) + ' | ' : r.p === 'beranda' ? '' : r.p[0].toUpperCase() + r.p.slice(1) + ' | ') + site('nama');
+  const now = r.id && byId(r.id); document.title = (now ? titleOf(now) + ' | ' : r.p === 'beranda' ? '' : (r.p === 'pustaka' ? 'Perpustakaan' : r.p[0].toUpperCase() + r.p.slice(1)) + ' | ') + site('nama');
   $('#nav').querySelectorAll('a').forEach(mark); $('#tabs').querySelectorAll('a').forEach(mark);
-  function mark(a) { const t = byId(r.id)?.type || 'tulisan', on = a.hash === '#' + (r.p === 'baca' || r.p === 'tulis' ? t === 'foto' ? 'galeri' : t : r.p); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }
+  function mark(a) { const t = byId(r.id)?.type || 'tulisan', on = a.hash === '#' + (r.p === 'buku' ? 'pustaka' : r.p === 'baca' || r.p === 'tulis' ? t === 'foto' ? 'galeri' : t : r.p); on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); }
   sliders(view); chrome(); nav(); backdrop(r.p); peeks(); dress(); arrive(view, enter);
   if (r.p === 'tulis' && r.x) { ed.mount(r.x, { focus: enter && !r.x.updated && !r.x.title }); fresh = null; }
+  if (S.owner) { if (r.p === 'rencana') R.mount(); if (r.p === 'pustaka') P.mount(); if (r.p === 'buku') P.wire(r.id); }
   quick(enter);
 }
-// Karya dan Panduan memakai logo halamannya sendiri di latar, halaman lain objek 3D.
-const LATAR = { karya: 'frame', panduan: 'help' };
+// Halaman fitur memakai logo halamannya sendiri di latar, halaman lain objek 3D.
+const LATAR = { karya: 'frame', panduan: 'help', rencana: 'cal', pustaka: 'shelf', buku: 'book' };
 function backdrop(p) {
   const l = LATAR[p], b = $('#bg'); b.classList.toggle('logos', !!l); if (!l || b.dataset.l === l) return;
   b.dataset.l = l; $$('.mk', b).forEach(e => { e.innerHTML = icon(l); });
@@ -225,7 +235,7 @@ function route() {
   root.dataset.dir = back ? 'back' : 'fwd';
   if (!from || !document.startViewTransition || calm() || document.hidden) swap();
   else {
-    const id = r.p === 'baca' ? r.id : from.p === 'baca' ? from.id : null, a = id && coverEl(id); if (a) a.style.viewTransitionName = 'cover';
+    const hal = p => p === 'baca' || p === 'buku', id = hal(r.p) ? r.id : hal(from.p) ? from.id : null, a = id && coverEl(id); if (a) a.style.viewTransitionName = 'cover';
     const t = document.startViewTransition(() => { swap(); const b = id && coverEl(id); if (a && b) b.style.viewTransitionName = 'cover'; });
     t.ready.catch(() => {}); t.updateCallbackDone.catch(e => console.error(e));
     t.finished.finally(() => $$('[data-cover]', view).forEach(e => { e.style.viewTransitionName = ''; }));
@@ -241,7 +251,7 @@ function chrome() {
   $$('[data-nama]').forEach(e => { e.textContent = site('nama'); }); $('#b-menu').innerHTML = ava();
   $('#me').innerHTML = S.phase !== 'ready' ? '' : S.owner ? `<button class="me" data-act="menu">${ava('big')}<b>${esc(site('penulis') || 'Lengkapi profil')}</b><small>${esc(site('peran'))}</small>${icon('chev')}</button>` : `<div class="me">${ava('big')}<b>${esc(site('penulis') || site('nama'))}</b><small>${esc(site('peran'))}</small><button class="line" data-act="login" id="b-login">Masuk</button></div>`;
 }
-const menu = () => open('#d-menu', `${hd('Menu')}<div class="bd menu">${[...(S.owner ? [['site', 'gear', 'Profil dan pengaturan'], ['#panduan', 'help', 'Panduan'], ['#sampah', 'trash', 'Sampah'], ['backup', 'zip', 'Unduh cadangan']] : []), ['theme', root.dataset.theme === 'dark' ? 'sun' : 'moon', root.dataset.theme === 'dark' ? 'Mode terang' : 'Mode gelap'], S.owner ? ['out', 'out', 'Keluar'] : ['login', 'lock', 'Masuk sebagai pemilik']].map(([a, i, t]) => a[0] === '#' ? `<a class="mi" href="${a}">${icon(i)}${t}</a>` : `<button class="mi" data-act="${a}">${icon(i)}${t}</button>`).join('')}</div>`);
+const menu = () => open('#d-menu', `${hd('Menu')}<div class="bd menu">${[...(S.owner ? [['#rencana', 'cal', 'Rencana'], ['#pustaka', 'shelf', 'Perpustakaan'], ['site', 'gear', 'Profil dan pengaturan'], ['#panduan', 'help', 'Panduan'], ['#sampah', 'trash', 'Sampah'], ['backup', 'zip', 'Unduh cadangan']] : []), ...(aplikasi.terpasang() ? [] : [['app', 'app', 'Unduh aplikasi']]), ['theme', root.dataset.theme === 'dark' ? 'sun' : 'moon', root.dataset.theme === 'dark' ? 'Mode terang' : 'Mode gelap'], S.owner ? ['out', 'out', 'Keluar'] : ['login', 'lock', 'Masuk sebagai pemilik']].map(([a, i, t]) => a[0] === '#' ? `<a class="mi" href="${a}">${icon(i)}${t}</a>` : `<button class="mi" data-act="${a}">${icon(i)}${t}</button>`).join('')}</div>`);
 function theme(btn) {
   const d = root.dataset.theme !== 'dark'; try { localStorage.setItem('rk:tema', d ? 'gelap' : 'terang'); } catch { /* abaikan */ }
   sweep(btn, () => { root.dataset.theme = d ? 'dark' : 'light'; tint(); $$('#b-theme').forEach(b => { b.innerHTML = icon(d ? 'sun' : 'moon'); b.classList.add('spun'); }); });
@@ -328,13 +338,13 @@ function light(from, i) {
 
 // ---------- cari ----------
 function search() {
-  open('#d-search', `${hd('Cari')}<div class="bd"><input id="s-in" type="search" placeholder="Judul, isi, topik, atau nama berkas" aria-label="Kata kunci" autocomplete="off"><div class="hits" id="s-hits"></div></div>`);
-  const inp = $('#s-in'), box = $('#s-hits'), pool = live().filter(x => S.owner || x.status === 'terbit');
+  open('#d-search', `${hd('Cari')}<div class="bd"><input id="s-in" type="search" placeholder="Judul, isi, topik, atau buku" aria-label="Kata kunci" autocomplete="off"><div class="hits" id="s-hits"></div></div>`);
+  const inp = $('#s-in'), box = $('#s-hits'), pool = [...live().filter(x => S.owner || x.status === 'terbit'), ...(S.owner ? [...P.books(), ...R.ideas()] : [])], buku = x => x.buku ? [x.buku.penulis, x.buku.kategori, x.buku.ulasan, ...x.buku.kutip.map(k => k.isi)].join(' ') : '';
   const hl = (t, q) => { const i = t.toLowerCase().indexOf(q[0]); if (i < 0) return esc(t.slice(0, 110)); const a = Math.max(0, i - 40); return (a ? '…' : '') + esc(t.slice(a, i)) + `<mark>${esc(t.slice(i, i + q[0].length))}</mark>` + esc(t.slice(i + q[0].length, i + 90)); };
   const run = () => {
     const q = inp.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    const r = pool.map(x => { const t = titleOf(x).toLowerCase(), all = [t, x.dek, (x.tags || []).join(' '), textOf(x), info(x).n, (x.media || []).map(m => m.name + ' ' + (m.cap || '')).join(' ')].join(' ').toLowerCase(); return { x, s: q.every(w => all.includes(w)) ? 1 + q.filter(w => t.includes(w)).length * 5 : 0 }; }).filter(o => o.s).sort((a, b) => b.s - a.s).slice(0, 30);
-    box.innerHTML = r.length ? r.map(({ x }) => `<a href="#${x.status === 'terbit' ? 'baca' : 'tulis'}-${esc(x.id)}">${pic(x, { morph: false, tiny: true })}<div><b>${esc(titleOf(x))}</b><p>${q.length ? hl([x.dek, textOf(x)].filter(Boolean).join(' ') || (x.tags || []).join(', ') || info(x).n, q) : `${info(x).n}, ${day(x.date)}`}</p></div></a>`).join('') : `<p class="none" style="padding:18px 0">${pool.length ? 'Tidak ketemu. Coba kata lain.' : 'Belum ada yang bisa dicari.'}</p>`;
+    const r = pool.map(x => { const t = titleOf(x).toLowerCase(), all = [t, x.dek, (x.tags || []).join(' '), textOf(x), buku(x), info(x).n, (x.media || []).map(m => m.name + ' ' + (m.cap || '')).join(' ')].join(' ').toLowerCase(); return { x, s: q.every(w => all.includes(w)) ? 1 + q.filter(w => t.includes(w)).length * 5 : 0 }; }).filter(o => o.s).sort((a, b) => b.s - a.s).slice(0, 30);
+    box.innerHTML = r.length ? r.map(({ x }) => `<a href="${x.type === 'buku' ? '#buku-' + esc(x.id) : R.href(x)}">${pic(x, { morph: false, tiny: true })}<div><b>${esc(titleOf(x))}</b><p>${q.length ? hl([x.dek, textOf(x), buku(x)].filter(Boolean).join(' ') || (x.tags || []).join(', ') || info(x).n, q) : `${info(x).n}, ${day(x.date)}`}</p></div></a>`).join('') : `<p class="none" style="padding:18px 0">${pool.length ? 'Tidak ketemu. Coba kata lain.' : 'Belum ada yang bisa dicari.'}</p>`;
   };
   inp.oninput = run; run(); inp.focus();
   inp.onkeydown = e => { if (e.key === 'Enter') $('a', box)?.click(); };
@@ -347,7 +357,7 @@ function manage() {
   open('#d-site', `${hd('Pengaturan')}<form class="bd" id="site-f"><h3>Profil penulis</h3><div class="prof"><label class="pick" title="Ganti foto"><span id="p-ava"></span><input type="file" id="p-foto" accept="image/*" aria-label="Foto profil"></label><div><label class="f">Nama penulis<input id="p-penulis" value="${esc(S.site.penulis || '')}" maxlength="40" placeholder="Nama atau nama pena" autocomplete="off"></label><label class="f">Sebutan<input id="p-peran" value="${esc(site('peran'))}" maxlength="40" autocomplete="off"></label></div></div>
     <h3>Halaman depan untuk pengunjung</h3><label class="f">Nama situs<input id="p-nama" value="${esc(site('nama'))}" maxlength="40"></label><label class="f">Judul besar<input id="p-judul" value="${esc(site('judul'))}" maxlength="90"></label><label class="f">Tentang kamu<textarea id="p-dek" maxlength="240">${esc(site('dek'))}</textarea></label>
     <div class="ft"><button class="cta">Simpan<i>${icon('check')}</i></button></div>${u ? `<h3>Penyimpanan</h3><div class="f">Berkas<div class="meter"><i style="width:${Math.min(100, u.bytes / u.maxBytes * 100)}%"></i></div><small>Sekitar ${u.bytes ? size(u.bytes) : '0 KB'} terpakai dari 1 GB, ${u.files} berkas.</small></div><div class="f">Kuota simpan 30 hari terakhir<div class="meter"><i style="width:${Math.min(100, u.ops / u.maxOps * 100)}%"></i></div><small>${nf(u.ops)} dari ${nf(u.maxOps)} kali. Pengiriman ditahan sebelum mentok, supaya akses ke penyimpanan tidak dikunci Vercel.</small></div>` : ''}
-    <h3>Akun</h3><div class="ft start"><button type="button" class="line" data-act="backup">${icon('zip')}Unduh cadangan</button><button type="button" class="line" data-act="newpass">${icon('lock')}Ganti kata sandi</button><button type="button" class="line" data-act="out">${icon('out')}Keluar</button></div></form>`);
+    <h3>Akun</h3><div class="ft start"><button type="button" class="line" data-act="backup">${icon('zip')}Unduh cadangan</button><button type="button" class="line web" data-act="app">${icon('app')}Unduh aplikasi</button><button type="button" class="line" data-act="newpass">${icon('lock')}Ganti kata sandi</button><button type="button" class="line" data-act="out">${icon('out')}Keluar</button></div></form>`);
   const face = () => { $('#p-ava').innerHTML = foto ? `<img class="face big" src="${blob(foto.thumb || foto.id)}" alt="">` : `<span class="face big">${icon('image')}</span>`; }; face();
   $('#p-foto').onchange = async e => { const f = e.target.files[0]; if (!f) return; toast('Mengunggah foto profil…'); try { foto = await upload(f, { strict: true }); face(); toast('Foto siap. Tekan Simpan.'); } catch (x) { toast(why(x)); } };
   $('#site-f').onsubmit = async e => { e.preventDefault(); const g = k => $('#p-' + k).value.trim(), v = { nama: g('nama'), judul: g('judul'), dek: g('dek'), penulis: g('penulis'), peran: g('peran'), ...(foto ? { foto } : {}) }; $('#d-site').close(); try { await putSite(v); toast('Profil diperbarui'); } catch (x) { toast(why(x)); } };
@@ -360,7 +370,7 @@ async function backup() {
     await lib(LIB.zip); const z = new window.JSZip(), done = {}, slug = x => (titleOf(x).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'item') + '-' + x.id.slice(-4); let miss = 0;
     const EX = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/svg+xml': 'svg' };
     const path = m => { const e = EX[m.mime] || (m.name || '').split('.').pop() || 'webp'; return done[m.id] ??= `berkas/${(m.name || 'gambar').replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '-').slice(0, 40)}-${m.id.slice(0, 6)}.${e}`; };
-    for (const x of S.items) z.file(`${x.type}/${slug(x)}.md`, markdown(x, m => '../' + path(m)));
+    for (const x of S.items) if (x.type !== 'target') z.file(`${x.type}/${slug(x)}.md`, markdown(x, m => '../' + path(m)));
     for (const x of S.items) if (x.cover) path(x.cover);
     for (const [id, p] of Object.entries(done)) try { z.file(p, await (await grab(id)).blob()); } catch { miss++; }
     z.file('data.json', JSON.stringify({ situs: S.site, item: S.items }, null, 1));
@@ -401,6 +411,9 @@ const change = async (id, f, msg) => { const x = byId(id); if (!x) return; try {
 // ---------- aksi ----------
 const thrown = id => toast('Dipindah ke Sampah', 'Urungkan', () => change(id, () => ({ trash: 0 }), 'Dikembalikan'));
 const again = () => shift(view, () => paint(cur));
+// Halaman yang cuma untuk pemilik.
+const gated = t => `${top(t)}${none('privat', 'Halaman ini privat', 'Masuk dulu untuk membukanya.', '<button class="cta" data-act="login">Masuk<i>' + icon('arrow') + '</i></button>')}`;
+const bantu = { view, top, none, sec, chip, item, del, nf, live, byId, change, again, go, split, cur: () => cur }, R = rencana(bantu), P = pustaka(bantu);
 const A = {
   login: () => { $('#d-menu').close(); gate(); }, newpass: changePass, share: b => share(b.dataset.id), out: async () => { $('#d-menu').close(); $('#d-site').close(); if (await ask({ title: 'Keluar?', text: 'Kamu perlu kata sandi buat masuk lagi di perangkat ini.', ok: 'Keluar' })) try { await logout(); go('beranda'); toast('Kamu sudah keluar'); } catch (x) { toast(why(x)); } },
   write: b => write({ jenis: b.dataset.j || 'jurnal' }), idea: b => write({ title: idea(+b.dataset.n + 1) }), search: () => { $('#d-menu').close(); search(); }, site: () => { $('#d-menu').close(); manage(); }, backup, menu, theme: b => { theme(b); if (b.closest('#d-menu')) $('#d-menu').close(); },
@@ -429,10 +442,11 @@ const A = {
   destroy: async b => { const x = byId(b.dataset.id); if (await ask({ title: 'Hapus permanen?', text: `"${titleOf(x)}" dan berkasnya hilang selamanya.`, ok: 'Hapus permanen', danger: true })) try { await destroy(x); toast('Terhapus'); } catch (e) { toast(why(e)); } },
   'u-del': b => { const [x] = U.files.splice(+b.dataset.i, 1); if (x.url) URL.revokeObjectURL(x.url); form(); }, 'u-go': send,
   'ed-back': goBack, 'ed-done': async () => { const id = await ed.publish(); if (id) { toast('Tersimpan'); stack = stack.filter(h => h !== 'baca-' + id); go('baca-' + id); stack = stack.filter(h => h !== 'tulis-' + id); } },
-  ...ed.acts,
+  ...ed.acts, ...R.acts, ...P.acts, ...aplikasi.acts,
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b || !A[b.dataset.act]) return;
+  if (b.dataset.act === 'r-ide') e.preventDefault();
   const r = A[b.dataset.act](b); if (b.dataset.act === 'tag') { e.preventDefault(); cur.h === r ? again() : go(r); }
 });
 document.addEventListener('change', e => { const t = e.target; if (t.id === 'f-sort') { F.tulisan.sort = t.value; t.blur(); again(); } if (t.id === 'f-tag') { F[t.dataset.k].tag = t.value; t.blur(); again(); } if (t.id === 'a-doc') { const f = [...t.files]; t.value = ''; docs(f); } });

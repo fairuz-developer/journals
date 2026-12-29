@@ -8,6 +8,9 @@ Situs pribadi untuk seorang penulis: jurnal, puisi, cerita, dan karya yang sudah
 - Memasukkan foto dan video langsung di dalam tulisan. Semuanya terkumpul sendiri di **Galeri**.
 - Memajang hasil jadi di **Karya**: desain, naskah PDF (bisa dibaca di tempat), video, audio, dan berkas lain sampai 100 MB.
 - Mengubah berkas Word, Markdown, dan teks jadi tulisan yang bisa diedit, dan dikte suara (Chrome, Edge, Safari).
+- Mengatur **Rencana**: jumlah tulisan, target bulanan, kalender editorial, daftar yang masih dikerjakan, dan catatan ide.
+- Mencatat buku di **Perpustakaan**: progres baca, kutipan, resensi, kategori, dan rekomendasi dari daftar bawaan.
+- Dipasang sebagai aplikasi di HP atau komputer. Rencana dan Perpustakaan cuma bisa dilihat pemilik.
 - Menandai topik, mencari, menyimpan favorit, dan memulihkan dari Sampah.
 - Mengunduh cadangan seluruh isi dalam satu ZIP.
 - Mode terang dan gelap lewat tombol di kanan atas (di HP lewat menu profil).

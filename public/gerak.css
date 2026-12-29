@@ -40,6 +40,7 @@
   .logo svg .roam{animation:lg-roam 6s ease-in-out var(--d,0s) infinite}
   .logo svg .cur{animation:lg-blink 1.1s steps(1) infinite}
   .logo svg .lid{animation:lg-lid 4.8s var(--ease) var(--d,0s) infinite}.logo svg .ball{animation:lg-ball 4.8s cubic-bezier(.5,0,.8,.6) var(--d,0s) infinite}
+  .logo svg .sink{animation:lg-sink 2.8s var(--ease) infinite}.logo svg .leaf{transform-origin:0 50%;animation:lg-leaf 5s cubic-bezier(.5,0,.2,1) var(--d,0s) infinite}
   .logo svg .rise{animation:lg-rise 2.6s var(--ease) infinite}
 }
 @keyframes ring{0%{opacity:.4;transform:none}26%,100%{opacity:0;transform:scale(1.42)}}
@@ -66,6 +67,8 @@
 @keyframes lg-blink{0%{opacity:1}50%{opacity:0}}
 @keyframes lg-lid{0%,16%{transform:none}30%,56%{transform:translate(1px,-2px) rotate(24deg)}68%{transform:rotate(-2deg)}74%,100%{transform:none}}
 @keyframes lg-ball{0%,28%{opacity:0;transform:translateY(-7px)}33%{opacity:1;transform:translateY(-6px)}54%{opacity:1;transform:translateY(17px)}55%,100%{opacity:0;transform:translateY(17px)}}
+@keyframes lg-sink{0%,20%{transform:none;opacity:1}46%{transform:translateY(8px);opacity:0}47%{transform:translateY(-8px);opacity:0}80%,100%{transform:none;opacity:1}}
+@keyframes lg-leaf{0%,30%{transform:none;opacity:1}62%{transform:scaleX(-1);opacity:1}72%,99%{transform:scaleX(-1);opacity:0}100%{transform:none;opacity:0}}
 @keyframes lg-rise{0%{transform:none;opacity:1}34%{transform:translateY(-9px);opacity:0}35%{transform:translateY(10px);opacity:0}72%,100%{transform:none;opacity:1}}
 
 /* ---------- halaman ---------- */
@@ -95,6 +98,14 @@
   #bg>.mk{animation:wander 18s ease-in-out infinite alternate}#bg>.mk.o2{animation-duration:26s;animation-direction:alternate-reverse}#bg>.mk.o3{animation-duration:22s}
   #bg.logos>.mk .i path{animation:draw 2.4s var(--ease) both}
   .hid{opacity:0}.hid.in{animation:reveal .8s var(--ease) var(--rd,0ms) both}
+
+  /* rencana dan perpustakaan */
+  .go .desk>*,.go>.stats{animation:up .8s var(--ease) .1s both}.go .desk>:nth-child(2){animation-delay:.18s}.go .desk>:nth-child(3){animation-delay:.26s}
+  .go .tring .v{animation:keliling 1.5s var(--ease) .4s both}.go .bars i{animation:tumbuh .9s var(--ease) both;transform-origin:bottom}.bars>:nth-child(n) i{animation-delay:.35s}.bars>:nth-child(3) i,.bars>:nth-child(4) i{animation-delay:.45s}.bars>:nth-child(5) i,.bars>:nth-child(6) i{animation-delay:.55s}
+  .go :is(.bprog,.hbars i) b{animation:wide 1.1s var(--ease) .45s both;transform-origin:left}
+  .cal.nxt .calgrid{animation:from-r .45s var(--ease)}.cal.prev .calgrid{animation:from-l .45s var(--ease)}.calgrid button:active{transform:scale(.95)}
+  .go .bkpic{animation:up .8s var(--ease) both}.go .bkinfo>*{animation:up .7s var(--ease) both}.go .bkinfo>:nth-child(2){animation-delay:.06s}.go .bkinfo>:nth-child(3){animation-delay:.12s}.go .bkinfo>:nth-child(4){animation-delay:.18s}.go .bkinfo>:nth-child(5){animation-delay:.24s}
+  .steps li{animation:up .6s var(--ease) both}.steps li:nth-child(2){animation-delay:.1s}.steps li:nth-child(3){animation-delay:.2s}
 
   /* menu */
   .slide-on::before{transition:transform .55s cubic-bezier(.3,1.25,.4,1),width .4s var(--ease),height .4s var(--ease),opacity .3s}
@@ -156,6 +167,9 @@
 @keyframes trace{from{clip-path:inset(-9px 100% -9px -9px)}to{clip-path:inset(-9px)}}
 @keyframes pop{from{transform:scale(0)}}
 @keyframes ping{0%{transform:none;opacity:.5}45%,100%{transform:scale(3.4);opacity:0}}
+@keyframes keliling{from{stroke-dashoffset:100}}
+@keyframes tumbuh{from{transform:scaleY(0)}}
+@keyframes from-l{from{transform:translateX(-40px);opacity:0}}
 @keyframes wide{from{transform:scaleX(0)}}
 @keyframes sway{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
 @keyframes float{to{transform:translateY(-18px) rotate(3deg)}}

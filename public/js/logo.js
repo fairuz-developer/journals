@@ -8,6 +8,9 @@ const L = {
   audio: [[6, 6], [12, 14], [18, 24], [24, 34], [30, 20], [36, 28], [42, 10]].map(([x, h], i) => `<path class="eq e${i}" d="M${x} ${24 - h / 2}v${h}"/>`).join(''),
   lainnya: `<g class="it i1"><circle class="f" cx="16" cy="28" r="3.400"/></g><g class="it i2"><rect x="21" y="25" width="7" height="7" rx="1.500"/></g><g class="it i3"><path class="f" d="M33 24.500l4 7h-8z"/></g><path class="b" d="M8 23h32v17a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z"/><path class="fl" d="M8 23l-5-7"/><path class="fr" d="M40 23l5-7"/><path d="M19 31h10"/>`,
   // panduan dan halaman kosong
+  rencana: `<rect class="b" x="6" y="9" width="36" height="33" rx="6"/><path d="M6 19h36M15 5v8M33 5v8"/><path class="faint" d="M14 27h4M22 27h4M30 27h4M14 34h4"/>${d('M23 34l3.500 3.500 7-7.500')}`,
+  buku: `<path class="b" d="M24 13C19 9 12 8.500 5 10v28c7-1.500 14-1 19 3 5-4 12-4.500 19-3V10c-7-1.500-14-1-19 3zM24 13v28"/>${d('M11 18c3-.4 6 0 8 1', 'l1')}${d('M11 25c3-.4 6 0 8 1', 'l2')}<path class="leaf" d="M24 13c5-4 12-4.500 19-3v28c-7-1.500-14-1-19 3z"/>`,
+  aplikasi: `<rect x="12" y="4" width="24" height="40" rx="6"/><path d="M21 38.500h6"/><g class="sink"><path d="M24 12v15M17.500 21l6.500 6.500 6.500-6.500"/></g>`,
   menulis: `<path class="faint" d="M3 40h27"/>${d('M3 40h27', 'ink')}<g class="pen"><path class="b" d="M9 36.500l2.200-8.700L27 12a3.200 3.200 0 0 1 4.500 0l2 2a3.200 3.200 0 0 1 0 4.500L17.700 34.300z"/><path d="M23.500 15.500l6.500 6.500"/></g>`,
   foto: `<rect x="5" y="8" width="38" height="32" rx="6"/><circle class="f sun" cx="32" cy="18" r="3.400"/>${d('M5.500 34 16 22.500l8.500 9 5-5L42.500 38')}<rect class="flash" x="5" y="8" width="38" height="32" rx="6"/>`,
   galeri: [1, 2, 3, 4].map(i => `<rect class="t t${i}${i === 1 ? ' f' : ''}" x="6" y="6" width="16" height="16" rx="4.500"/>`).join(''),

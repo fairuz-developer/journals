@@ -63,6 +63,7 @@ export function editorHtml(x) {
       <div class="f">Sampul<button class="edcover" data-act="ed-cover" id="e-cover"></button><small id="e-cover-note"></small></div>
       <label class="f">Topik<input id="e-tags" value="${esc((x.tags || []).join(', '))}" placeholder="perjalanan, rindu, kerja" list="taglist" autocomplete="off"><small>Pisahkan dengan koma.</small></label>
       <label class="f">Tanggal<input id="e-date" type="date" value="${dkey(x.date)}"></label>
+      <label class="f">Rencana terbit<input id="e-jadwal" type="date" value="${x.jadwal || ''}"><small>Muncul di kalender Rencana sampai tulisannya terbit.</small></label>
       <div class="f">Simpan di<div class="seg">${[['tulisan', 'Tulisan', 'text'], ['karya', 'Karya', 'frame'], ...(x.type === 'foto' ? [['foto', 'Album', 'image']] : [])].map(([v, l, i]) => `<label><input type="radio" name="e-type" value="${v}" ${x.type === v ? 'checked' : ''}><span>${icon(i)}${l}</span></label>`).join('')}</div></div>
       <button class="line phone" data-act="ed-trash">${icon('trash')}Hapus</button>
     </aside></div>
@@ -174,6 +175,7 @@ export async function mount(x, { focus } = {}) {
     if (t.name === 'e-type') { it.type = t.value; if (it.type === 'karya' && it.media[0]) it.jenis = guess(it.media[0].mime, it.media[0].name); drawKind(); drawMedia(); drawStrip(true); }
     if (t.name === 'e-jenis') { it.jenis = t.value; shape(); drawCover(); }
     if (t.name === 'e-vis') { it.vis = t.value; visNote(); }
+    if (t.id === 'e-jadwal') { if (t.value) it.jadwal = t.value; else delete it.jadwal; }
     if (t.id === 'e-date' && t.value) { const [y, m, d] = t.value.split('-').map(Number), o = new Date(it.date); it.date = new Date(y, m - 1, d, o.getHours(), o.getMinutes()).getTime(); }
     touch();
   };

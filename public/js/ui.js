@@ -1,6 +1,6 @@
 // Komponen umum: slider, dialog, pesan singkat, potongan tampilan.
 import { icon, cover } from './art.js';
-import { esc, blob, kind, wordsOf, textOf } from './store.js';
+import { esc, blob, kind, wordsOf, textOf, why } from './store.js';
 import { info } from './jenis.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -27,10 +27,12 @@ export const mediaOf = it => [...(it.media || []), ...(it.ops || []).flatMap(o =
 export function face(it) {
   return it.cover || (it.media || []).find(m => m.thumb || kind(m.mime) === 'foto') || mediaOf(it).find(m => m.thumb || kind(m.mime) === 'foto') || null;
 }
+// Buku tanpa foto sampul dibuatkan sampul dari judulnya.
+const jacket = it => `<span class="jk j${[...it.id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 4}"><b>${esc(it.title)}</b><small>${esc(it.buku?.penulis || '')}</small></span>`;
 const QUOTE = new Set(['puisi', 'sajak', 'surat', 'catatan']);
 export function pic(it, { full = false, badge = '', morph = true, tiny = false } = {}) {
   const f = face(it), src = f && (full && kind(f.mime) === 'foto' ? f.id : f.thumb || f.id), t = !src && QUOTE.has(it.jenis) && textOf(it).slice(0, 150);
-  const inner = src ? `<img src="${blob(src)}" alt="" loading="lazy" data-seed="${esc(it.id)}">` : tiny ? `<span class="tile">${icon(info(it).i)}</span>` : t ? `<span class="qt">${t.split('\n').filter(Boolean).slice(0, 4).map(esc).join('<br>')}</span>` : cover(it.id);
+  const inner = it.type === 'buku' && !src && !tiny ? jacket(it) : src ? `<img src="${blob(src)}" alt="" loading="lazy" data-seed="${esc(it.id)}">` : tiny ? `<span class="tile">${icon(info(it).i)}</span>` : t ? `<span class="qt">${t.split('\n').filter(Boolean).slice(0, 4).map(esc).join('<br>')}</span>` : cover(it.id);
   return `<div class="pic${tiny ? ' tiny' : ''}${f && kind(f.mime) === 'pdf' ? ' sheetpic' : ''}"${morph ? ` data-cover="${esc(it.id)}"` : ''}>${inner}${badge}</div>`;
 }
 export const mins = it => Math.max(1, Math.round(wordsOf(it) / 200)) + ' menit baca';
@@ -111,6 +113,21 @@ export function ask({ title, text = '', ok = 'Oke', danger = false, field, value
     d.addEventListener('close', () => res(out), { once: true });
     (field ? $('#ask-in') : $('#ask-ok')).focus();
   });
+}
+
+// Isian umum di dalam dialog. submit mengembalikan false kalau dialognya harus tetap terbuka.
+// Dengan `draft`, ketikan panjang ikut tersimpan di perangkat kalau dialognya tertutup tanpa sengaja.
+export function form({ title, html, ok = 'Simpan', submit, draft = '', wide = false }) {
+  const d = $('#d-form'); d.classList.toggle('wide', wide);
+  open('#d-form', `<form>${hd(title)}<div class="bd">${html}<div class="ft"><p class="hint" role="status"></p><button class="cta">${esc(ok)}<i>${icon('check')}</i></button></div></div></form>`);
+  const f = $('form', d), t = draft && $('textarea', f), key = 'rk:isi:' + draft, say = s => { $('[role=status]', f).textContent = s; };
+  if (t) { try { const v = localStorage.getItem(key); if (v && v !== t.value) { t.value = v; say('Ketikan terakhirmu dipulihkan'); } } catch { /* penyimpanan lokal diblokir */ } t.addEventListener('input', () => { try { localStorage.setItem(key, t.value); } catch { /* abaikan */ } }); }
+  f.onsubmit = async e => {
+    e.preventDefault(); const b = $('.ft .cta', f); if (b.disabled) return; b.disabled = true;
+    try { if (await submit(new FormData(f), say) !== false) { if (t) try { localStorage.removeItem(key); } catch { /* abaikan */ } if (f.isConnected && d.open) d.close(); } }
+    catch (x) { say(''); toast(why(x)); } finally { b.disabled = false; }
+  };
+  $('.bd :is(input:not([type=radio],[type=file],[type=hidden]),textarea)', f)?.focus(); return d;
 }
 
 const libs = {};

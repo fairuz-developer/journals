@@ -222,6 +222,8 @@ export function html(ops, poem = false) {
 }
 export function markdown(it, path = id => id) {
   const out = [`# ${it.title || 'Tanpa judul'}`, '']; if (it.dek) out.push(it.dek, '');
+  if (it.jadwal) out.push(`Rencana terbit: ${it.jadwal}`, '');
+  if (it.buku) { const b = it.buku; out.push([b.penulis, b.kategori, { ingin: 'ingin dibaca', baca: 'sedang dibaca', selesai: 'selesai dibaca' }[b.rak], b.hal && `halaman ${b.sampai} dari ${b.hal}`, b.nilai && `nilai ${b.nilai} dari 5`].filter(Boolean).join(', '), ''); if (b.ulasan) out.push('## Resensi', '', b.ulasan, ''); if (b.kutip.length) out.push('## Catatan dan kutipan', '', ...b.kutip.flatMap(k => [(k.t === 'kutipan' ? '> ' : '') + k.isi.replace(/\n/g, k.t === 'kutipan' ? '\n> ' : '\n') + (k.hal ? ` (hlm. ${k.hal})` : ''), ''])); }
   for (const m of it.media || []) out.push(kind(m.mime) === 'foto' ? `![${m.cap || ''}](${path(m)})` : `[${m.name}](${path(m)})`, '');
   let num = 0; const poem = ['puisi', 'sajak'].includes(it.jenis);
   for (const l of lines(it.ops)) {

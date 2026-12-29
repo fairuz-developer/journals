@@ -145,3 +145,24 @@ test('foto profil: tamu boleh lihat, foto lama ikut terhapus saat diganti', asyn
   assert.ok(!c.store.m.has('f/' + F('a'))); assert.ok(!c.store.m.has('f/' + F('b'))); assert.ok(c.store.m.has('f/' + F('k')));
   await c.post('site', { nama: 'Meja', judul: 'J', dek: '' }); assert.ok(c.store.m.has('f/' + F('k')), 'masih dipakai tulisan');
 });
+
+test('buku, ide, dan target selalu privat dan bentuknya dirapikan', async () => {
+  const c = await ready(), pub = { status: 'terbit', vis: 'publik' };
+  await c.post('item', { item: item('buku-satu', { ...pub, type: 'buku', cover: foto(F('b')), buku: { penulis: 'A', kategori: 'Fiksi', rak: 'aneh', hal: 200, sampai: 900, nilai: 9, ulasan: 'Bagus', kutip: [{ id: 'kutip1', t: 'x', isi: 'Kalimat', hal: 3, at: 5 }, { id: 'kutip2', isi: ' ' }, null], liar: 1 } }) });
+  await c.post('item', { item: item('ide-satu', { ...pub, type: 'ide', jadwal: '2026-12-31' }) });
+  await c.post('item', { item: item('target-bulanan', { ...pub, type: 'target', target: { tulisan: 4.4, kata: -5 } }) });
+  await c.post('item', { item: item('tulisan-terjadwal', { ...pub, jadwal: '2026-12-30' }) });
+  await c.post('item', { item: item('jadwal-ngawur', { jadwal: '2026-13-40' }) });
+  const own = Object.fromEntries((await c.get('/api/data')).j.items.map(x => [x.id, x]));
+  assert.deepEqual(own['buku-satu'].buku, { penulis: 'A', kategori: 'Fiksi', rak: 'ingin', hal: 200, sampai: 200, nilai: 5, mulai: 0, selesai: 0, ulasan: 'Bagus', kutip: [{ id: 'kutip1', t: 'kutipan', isi: 'Kalimat', hal: 3, at: 5 }] });
+  assert.equal(own['ide-satu'].jadwal, '2026-12-31'); assert.deepEqual(own['target-bulanan'].target, { tulisan: 4, kata: 0 }); assert.ok(!('jadwal' in own['jadwal-ngawur']));
+  for (const k of ['buku-satu', 'ide-satu', 'target-bulanan']) assert.deepEqual([own[k].status, own[k].vis], ['draft', 'privat']);
+  const g = (await c.get('/api/data', '')).j.items; assert.deepEqual(g.map(x => x.id), ['tulisan-terjadwal']); assert.ok(!('jadwal' in g[0]));
+  assert.equal((await c.get('/api?r=f&id=' + F('b'), '')).s, 404); assert.equal((await c.get('/api?r=f&id=' + F('b'))).s, 302);
+});
+test('catatan buku yang diubah di dua perangkat tidak saling menimpa', async () => {
+  const c = await ready(), b = (isi, updated) => item('buku-dua', { type: 'buku', updated, buku: { kutip: [{ id: 'kutip1', isi }] } });
+  await c.post('item', { item: b('awal', 100) }); await c.post('item', { item: b('laptop', 200), base: 100 });
+  assert.ok((await c.post('item', { item: b('hp', 300), base: 100 })).j.forked);
+  assert.deepEqual((await c.get('/api/data')).j.items.map(x => x.buku.kutip[0].isi).sort(), ['hp', 'laptop']);
+});

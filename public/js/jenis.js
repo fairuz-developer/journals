@@ -23,5 +23,5 @@ const MANU = ['pdf', 'doc', 'docx', 'epub', 'odt', 'rtf'];
 // Dipakai juga untuk karya lama yang disimpan sebelum ada jenis.
 export const guess = (mime, name) => { const k = kind(mime); return k === 'pdf' || MANU.includes(ext({ name })) ? 'naskah' : k === 'foto' ? 'desain' : k === 'video' ? 'video' : k === 'audio' ? 'audio' : 'lainnya'; };
 export const jenisOf = x => x.type === 'karya' ? (KARYA[x.jenis] ? x.jenis : x.media?.length ? guess(x.media[0].mime, x.media[0].name) : 'lainnya') : x.type === 'tulisan' && BENTUK[x.jenis] ? x.jenis : '';
-export const info = x => (x.type === 'karya' ? KARYA : BENTUK)[jenisOf(x)] || (x.type === 'foto' ? { n: 'Album foto', i: 'image' } : { n: 'Tulisan', i: 'text' });
+export const info = x => (x.type === 'karya' ? KARYA : BENTUK)[jenisOf(x)] || (x.type === 'buku' ? { n: 'Buku', i: 'shelf' } : x.type === 'ide' ? { n: 'Ide', i: 'bulb' } : x.type === 'foto' ? { n: 'Album foto', i: 'image' } : { n: 'Tulisan', i: 'text' });
 export const isPoem = x => x.type === 'tulisan' && POEM.has(x.jenis);
